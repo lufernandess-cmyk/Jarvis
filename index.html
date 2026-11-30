@@ -1348,6 +1348,11 @@ let hudAtivado = true;
 let sfxAtivado = true;
 let notifAtivado = true;
 let ocrAtivado = true;
+let modoAgenteAtivado = false;
+let fraseGatilhoVoz = 'Jarvis';
+let wakeRecognition = null;
+let wakeRecognitionAtivo = false;
+let wakeRecognitionReiniciando = false;
 /** Texto OCR da última imagem (se houver) */
 let ocrTextoImagem = null;
 
@@ -1734,6 +1739,8 @@ window.instalarAppIOS = () => {
     jarvisAlert('No iPhone/iPad:\n1. Toque em Compartilhar (□↑)\n2. "Adicionar à Tela de Início"\n3. Confirme\n\nO app abrirá sem a barra do Safari.');
 };
 
+window.testarChaveAPI=async()=>{const status=document.getElementById('api-test-status'),btn=document.getElementById('btn-test-api');if(btn){btn.disabled=true;btn.textContent='Testando…';}if(status)status.textContent='Verificando chave, modelo e conexão…';try{salvarConfigSilencioso();const cfg=obterConfigProvedor();if(!cfg.key)throw new Error('Nenhuma chave configurada para '+apiProvider.toUpperCase()+'.');const response=await fetch(cfg.endpoint,{method:'POST',headers:cfg.headers,body:JSON.stringify({model:modeloPadrao,messages:[{role:'user',content:'Responda apenas: OK'}],max_tokens:8,stream:false,temperature:0})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error?.message||`HTTP ${response.status}`);if(!data.choices?.length&&!data.candidates?.length)throw new Error('A API respondeu, mas não retornou resposta compatível.');if(status)status.textContent=`Conexão OK · ${apiProvider.toUpperCase()} · ${modeloPadrao}`;tocarSom('recv');}catch(err){if(status)status.textContent='Falha: '+(err.message||'não foi possível testar');console.warn('Teste de API:',err);}finally{if(btn){btn.disabled=false;btn.textContent='Testar conexão com a API';}}};
+
 function labelModelo(id) {
     const m = MODELOS.find(x => x.provider === apiProvider && x.id === id);
     return m ? m.short : (id || 'Modelo');
@@ -1761,6 +1768,9 @@ window.toggleModeloMenu = (ev) => {
     btn.classList.toggle('open', open);
     if (open) atualizarUIModelo();
 };
+
+window.atualizarUIModoAgente=()=>{const on=!!modoAgenteAtivado,menuBtn=document.getElementById('btn-agent-mode'),composerBtn=document.getElementById('composer-agent-toggle'),cfg=document.getElementById('cfg-agent-mode');if(menuBtn)menuBtn.textContent='☑ Modo Agente: '+(on?'LIGADO':'DESLIGADO');if(composerBtn){composerBtn.textContent=on?'AGENTE ON':'AGENTE OFF';composerBtn.classList.toggle('active',on);composerBtn.setAttribute('aria-pressed',String(on));}if(cfg)cfg.value=String(on);};
+window.toggleModoAgente=()=>{modoAgenteAtivado=!modoAgenteAtivado;if(currentUser)localStorage.setItem('jarvis_agent_mode_'+currentUser,String(modoAgenteAtivado));atualizarUIModoAgente();mostrarToastStatus('Modo Agente '+(modoAgenteAtivado?'ativado':'desativado'));};
 
 window.selecionarModelo = (id) => {
     if (!id) return;
@@ -1917,6 +1927,8 @@ function carregarTudo() {
     sfxAtivado = localStorage.getItem('jarvis_sfx_' + currentUser) !== 'false';
     notifAtivado = localStorage.getItem('jarvis_notif_' + currentUser) !== 'false';
     ocrAtivado = localStorage.getItem('jarvis_ocr_' + currentUser) !== 'false';
+    modoAgenteAtivado = localStorage.getItem('jarvis_agent_mode_' + currentUser) === 'true';
+    fraseGatilhoVoz = localStorage.getItem('jarvis_wake_phrase_' + currentUser) || 'Jarvis';
     carregarPerfilVoz();
     vozAtivada = localStorage.getItem('jarvis_voz') !== 'false';
     vozSelecionada = localStorage.getItem('jarvis_voice_' + currentUser) || '';
@@ -1972,6 +1984,9 @@ function carregarTudo() {
     if (cfgSfx) cfgSfx.value = String(sfxAtivado);
     const cfgNotif = document.getElementById('cfg-notif');
     if (cfgNotif) cfgNotif.value = String(notifAtivado);
+    const cfgAgent = document.getElementById('cfg-agent-mode'); if (cfgAgent) cfgAgent.value = String(modoAgenteAtivado);
+    const cfgWakePhrase = document.getElementById('cfg-wake-phrase'); if (cfgWakePhrase) cfgWakePhrase.value = fraseGatilhoVoz;
+    atualizarUIModoAgente();
     const cfgOcr = document.getElementById('cfg-ocr');
     if (cfgOcr) cfgOcr.value = String(ocrAtivado);
     aplicarHud(hudAtivado);
@@ -2490,6 +2505,8 @@ window.excluirFato = async (idx) => {
 };
 
 // ===================== CONFIG =====================
+window.ativarNotificacoes=async()=>{const status=document.getElementById('notif-test-status');if(!('Notification'in window)){if(status)status.textContent='Este navegador não oferece notificações.';return;}const permitido=await pedirPermissaoNotificacao();if(!permitido){if(status)status.textContent='Permissão não concedida. Verifique as permissões do navegador.';return;}notifAtivado=true;const sel=document.getElementById('cfg-notif');if(sel)sel.value='true';salvarConfigSilencioso();try{const reg=await navigator.serviceWorker?.getRegistration();if(reg?.showNotification)await reg.showNotification('J.A.R.V.I.S.',{body:'Notificações ativadas. Avisarei quando uma resposta terminar em segundo plano.',icon:'./icon-192.png',tag:'jarvis-notif-test'});else new Notification('J.A.R.V.I.S.',{body:'Notificações ativadas.'});if(status)status.textContent='Notificações ativadas e testadas.';}catch(e){if(status)status.textContent='Permissão concedida, mas não foi possível exibir: '+e.message;}};
+
 window.abrirConfig = () => {
     document.getElementById('cfg-api-key').value = apiKey;
     const k2 = document.getElementById('cfg-api-key-2');
@@ -2511,6 +2528,9 @@ window.abrirConfig = () => {
     if (cfgSfx) cfgSfx.value = String(sfxAtivado);
     const cfgNotif = document.getElementById('cfg-notif');
     if (cfgNotif) cfgNotif.value = String(notifAtivado);
+    const cfgAgent = document.getElementById('cfg-agent-mode'); if (cfgAgent) cfgAgent.value = String(modoAgenteAtivado);
+    const cfgWakePhrase = document.getElementById('cfg-wake-phrase'); if (cfgWakePhrase) cfgWakePhrase.value = fraseGatilhoVoz;
+    atualizarUIModoAgente();
     const cfgOcr = document.getElementById('cfg-ocr');
     if (cfgOcr) cfgOcr.value = String(ocrAtivado);
     popularVozes();
@@ -2523,6 +2543,9 @@ window.abrirConfig = () => {
     setTimeout(() => document.getElementById('painel-config').style.right = '0', 10);
     fecharMenu();
 };
+window.fecharFerramentasLocais=()=>{document.getElementById('painel-tools').style.right='-100%';setTimeout(()=>document.getElementById('overlay-tools').style.display='none',250);};
+window.abrirFerramentasLocais=()=>{document.getElementById('overlay-tools').style.display='block';setTimeout(()=>document.getElementById('painel-tools').style.right='0',10);fecharMenu();atualizarRelogioLocal();atualizarUnidades();};
+
 window.fecharConfig = () => {
     document.getElementById('painel-config').style.right = '-100%';
     setTimeout(() => document.getElementById('overlay-config').style.display = 'none', 250);
@@ -2550,6 +2573,8 @@ function salvarConfigSilencioso() {
     sfxAtivado = document.getElementById('cfg-sfx')?.value === 'true';
     notifAtivado = document.getElementById('cfg-notif')?.value === 'true';
     ocrAtivado = document.getElementById('cfg-ocr')?.value === 'true';
+    modoAgenteAtivado = document.getElementById('cfg-agent-mode')?.value === 'true';
+    fraseGatilhoVoz = (document.getElementById('cfg-wake-phrase')?.value || 'Jarvis').trim().slice(0,32) || 'Jarvis';
     voiceLockAtivado = document.getElementById('cfg-voice-lock')?.value !== 'false';
     if (notifAtivado) pedirPermissaoNotificacao();
     const cfgVoice = document.getElementById('cfg-voice');
@@ -2573,6 +2598,9 @@ function salvarConfigSilencioso() {
     localStorage.setItem('jarvis_sfx_' + currentUser, String(sfxAtivado));
     localStorage.setItem('jarvis_notif_' + currentUser, String(notifAtivado));
     localStorage.setItem('jarvis_ocr_' + currentUser, String(ocrAtivado));
+    localStorage.setItem('jarvis_agent_mode_' + currentUser, String(modoAgenteAtivado));
+    localStorage.setItem('jarvis_wake_phrase_' + currentUser, fraseGatilhoVoz);
+    atualizarUIModoAgente();
     localStorage.setItem('jarvis_voice_lock_' + currentUser, String(voiceLockAtivado));
     localStorage.setItem('jarvis_voice_' + currentUser, vozSelecionada);
     localStorage.setItem('jarvis_pitch_' + currentUser, String(vozPitch));
@@ -2593,7 +2621,7 @@ function ligarAutoSaveConfig() {
     const ids = [
         'cfg-api-key', 'cfg-api-key-2', 'cfg-gemini-key', 'cfg-openrouter-key', 'cfg-provider', 'cfg-model', 'cfg-perfil', 'cfg-hud', 'cfg-sfx', 'cfg-notif',
         'cfg-websearch', 'cfg-confirm-mem', 'cfg-max-hist', 'cfg-voice', 'cfg-pitch', 'cfg-rate',
-        'cfg-voice-lock'
+        'cfg-voice-lock', 'cfg-agent-mode', 'cfg-wake-phrase'
     ];
     ids.forEach((id) => {
         const el = document.getElementById(id);
@@ -2800,6 +2828,7 @@ function parseMarkdown(text) {
     safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     safe = safe.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
 
+    safe = safe.replace(/^\s*[-*]\s+\[([ xX])\]\s+(.+)$/gm, (_, mark, label) => { const done=mark.toLowerCase()==='x'; return `<div class="agent-step${done?' done':''}"><span class="agent-step-mark">${done?'✓':''}</span><span class="agent-step-text">${label}</span></div>`; });
     safe = safe.replace(/\n/g, '<br>');
     return safe;
 }
@@ -4695,6 +4724,16 @@ window.toggleMic = async () => {
 };
 
 
+const UNIDADES_LOCAIS={length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},mass:{kg:1,g:.001,mg:.000001,lb:.45359237,oz:.028349523125},volume:{L:1,mL:.001,m3:1000,gal:3.785411784},time:{s:1,min:60,h:3600,dia:86400},data:{B:1,KB:1000,MB:1e6,GB:1e9,KiB:1024,MiB:1048576,GiB:1073741824}};
+function calcularExpressaoLocal(expr){const raw=String(expr).replace(/,/g,'.'),tokens=raw.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%^]/g)||[];if(tokens.join('')!==raw.replace(/\s+/g,''))throw new Error('Use números e operadores + − × ÷ % ^ e parênteses.');let p=0;const prim=()=>{const t=tokens[p++];if(t==='('){const v=add();if(tokens[p++]!==')')throw new Error('Parênteses incompletos.');return v;}if(t==='+'||t==='-')return(t==='-'?-1:1)*prim();if(t===undefined||!Number.isFinite(Number(t)))throw new Error('Expressão inválida.');return Number(t);};const pow=()=>{let v=prim();if(tokens[p]==='^'){p++;v=Math.pow(v,pow());}return v;};const mul=()=>{let v=pow();while(['*','/','%'].includes(tokens[p])){const op=tokens[p++],n=pow();v=op==='*'?v*n:op==='/'?v/n:v%n;}return v;};const add=()=>{let v=mul();while(['+','-'].includes(tokens[p])){const op=tokens[p++],n=mul();v=op==='+'?v+n:v-n;}return v;};const result=add();if(p!==tokens.length||!Number.isFinite(result))throw new Error('Não foi possível calcular esta expressão.');return result;}
+window.calcularLocal=()=>{try{const n=calcularExpressaoLocal(document.getElementById('tool-calc-input').value);document.getElementById('tool-calc-result').textContent='Resultado: '+new Intl.NumberFormat('pt-BR',{maximumFractionDigits:10}).format(n);}catch(e){document.getElementById('tool-calc-result').textContent=e.message;}};
+window.atualizarRelogioLocal=()=>{const d=new Date();document.getElementById('tool-clock').textContent=d.toLocaleTimeString('pt-BR');document.getElementById('tool-date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});};
+window.lerAreaTransferencia=async()=>{const status=document.getElementById('tool-clipboard-status'),out=document.getElementById('tool-clipboard');try{if(!navigator.clipboard?.readText)throw new Error('Leitura não suportada.');out.value=await navigator.clipboard.readText();status.textContent='Conteúdo lido.';}catch(e){status.textContent='Não foi possível ler: permita acesso à área de transferência e use HTTPS. '+e.message;}};
+window.gerarQrLocal=async()=>{const value=document.getElementById('tool-qr-text').value.trim(),status=document.getElementById('tool-qr-status'),canvas=document.getElementById('qr-canvas'),link=document.getElementById('qr-download');if(!value){status.textContent='Digite um texto ou endereço.';return;}status.textContent='Carregando gerador QR…';try{const mod=await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');const qr=mod.default||mod;await qr.toCanvas(canvas,value,{width:240,margin:2,errorCorrectionLevel:'M'});canvas.style.display='block';link.href=canvas.toDataURL('image/png');link.style.display='inline-block';status.textContent='QR Code gerado no navegador.';}catch(e){status.textContent='Não foi possível carregar o gerador QR. Verifique a conexão.';console.warn(e);}};
+window.atualizarUnidades=()=>{const cat=document.getElementById('unit-category')?.value||'length',from=document.getElementById('unit-from'),to=document.getElementById('unit-to');if(!from||!to)return;const opts=cat==='temperature'?['°C','°F','K']:Object.keys(UNIDADES_LOCAIS[cat]||{}),a=from.value,b=to.value;from.innerHTML=opts.map(x=>'<option value="'+x+'">'+x+'</option>').join('');to.innerHTML=opts.map(x=>'<option value="'+x+'">'+x+'</option>').join('');from.value=opts.includes(a)?a:opts[0];to.value=opts.includes(b)?b:(opts[1]||opts[0]);converterUnidadeLocal();};
+window.converterUnidadeLocal=()=>{const cat=document.getElementById('unit-category')?.value,n=Number(document.getElementById('unit-value')?.value),a=document.getElementById('unit-from')?.value,b=document.getElementById('unit-to')?.value,out=document.getElementById('unit-result');if(!out||!Number.isFinite(n))return;let v;if(cat==='temperature'){const c=a==='°C'?n:a==='°F'?(n-32)*5/9:n-273.15;v=b==='°C'?c:b==='°F'?c*9/5+32:c+273.15;}else{const t=UNIDADES_LOCAIS[cat];v=n*t[a]/t[b];}out.textContent='Resultado: '+new Intl.NumberFormat('pt-BR',{maximumFractionDigits:10}).format(v)+' '+b;};
+window.toggleGatilhoVoz=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(wakeRecognitionAtivo){wakeRecognitionAtivo=false;try{wakeRecognition?.stop();}catch(_){};document.getElementById('wake-status').textContent='Escuta desligada.';document.getElementById('btn-wake-toggle').textContent='Iniciar escuta do gatilho';return;}if(!SR){jarvisAlert('Reconhecimento contínuo indisponível neste navegador. Use Chrome atualizado.');return;}fraseGatilhoVoz=(document.getElementById('cfg-wake-phrase')?.value||'Jarvis').trim().slice(0,32)||'Jarvis';if(currentUser){localStorage.setItem('jarvis_wake_phrase_'+currentUser,fraseGatilhoVoz);localStorage.setItem('jarvis_wake_enabled_'+currentUser,'true');}wakeRecognition=new SR();wakeRecognition.lang='pt-BR';wakeRecognition.continuous=true;wakeRecognition.interimResults=true;wakeRecognition.maxAlternatives=1;wakeRecognition.onresult=(ev)=>{for(let i=ev.resultIndex;i<ev.results.length;i++){if(!ev.results[i].isFinal)continue;const said=(ev.results[i][0]?.transcript||'').trim(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),at=norm(said).indexOf(norm(fraseGatilhoVoz));if(at<0)continue;const command=said.slice(at+fraseGatilhoVoz.length).replace(/^[\s,.:;!-]+/,'').trim();wakeRecognitionAtivo=false;try{wakeRecognition.stop();}catch(_){};document.getElementById('wake-status').textContent='Gatilho detectado.';document.getElementById('btn-wake-toggle').textContent='Iniciar escuta do gatilho';const input=document.getElementById('campoTexto');if(vozBloqueioAtivo()){if(command&&input){input.value=command;autoResize(input);}mostrarToastStatus('Gatilho detectado. Toque no microfone para validar sua voz e falar.');return;}if(command&&input){input.value=command;autoResize(input);enviarMensagem();}else mostrarToastStatus('Gatilho detectado. Diga seu comando após a palavra-chave.');return;}};wakeRecognition.onerror=(e)=>{if(e.error!=='aborted')document.getElementById('wake-status').textContent='Escuta interrompida: '+e.error+'.';};wakeRecognition.onend=()=>{if(wakeRecognitionAtivo&&!wakeRecognitionReiniciando){wakeRecognitionReiniciando=true;setTimeout(()=>{wakeRecognitionReiniciando=false;if(wakeRecognitionAtivo){try{wakeRecognition.start();}catch(_){}}},700);}};try{wakeRecognitionAtivo=true;wakeRecognition.start();document.getElementById('wake-status').textContent='Ouvindo “'+fraseGatilhoVoz+'”…';document.getElementById('btn-wake-toggle').textContent='Parar escuta';}catch(e){wakeRecognitionAtivo=false;jarvisAlert('Não foi possível iniciar a escuta: '+e.message);}};
+
 function vozEFeminina(voice) {
     if (!voice) return true;
     const nome = voice.name || '';
@@ -4802,8 +4841,8 @@ function popularVozes() {
 }
 
 window.testarVoz = () => {
-    // Garante que as vozes foram carregadas após troca do motor Android
-    const falar = () => falarJarvis('At your service, sir. All systems are operational.', true);
+    // Teste em português para validar a voz selecionada e o fallback local.
+    const falar = () => falarJarvis('J.A.R.V.I.S. está operacional. Teste de voz concluído.', true);
     const voices = speechSynthesis.getVoices();
     if (voices && voices.length) falar();
     else {
@@ -5003,7 +5042,8 @@ function falarProximoDaFila() {
         try { u.voice = chosen; } catch (_) {}
         u.lang = chosen.lang || 'en-GB';
     } else {
-        u.lang = 'en-GB';
+        const pt=voices.find(v=>/^pt-BR$/i.test(v.lang))||voices.find(v=>/^pt/i.test(v.lang));
+        if(pt){chosen=pt;try{u.voice=pt;}catch(_){}u.lang=pt.lang;}else u.lang='pt-BR';
     }
     u.pitch = Math.min(Number(vozPitch) || 0.75, 1.1);
     u.rate = Math.min(Math.max(Number(vozRate) || 1.05, 0.85), 1.25);
@@ -5242,6 +5282,7 @@ async function prepararMensagensParaAPI(imageBase64 = null, arquivoAtual = null)
 
     const relevantes = await recuperarFatosRelevantes(query, 8);
     let systemContent = montarSystemPrompt(relevantes);
+    if (modoAgenteAtivado) systemContent += '\n\nMODO AGENTE ATIVO: organize tarefas em etapas claras e verificáveis. Comece com “Plano de execução” e use exatamente “- [ ] etapa”. Conforme concluir, use “- [x] etapa”. Não declare concluída uma etapa que não executou. Se não houver tarefa com várias etapas, responda normalmente sem checklist artificial. Informe limitações e peça confirmação antes de ações externas irreversíveis.';
 
     // Injeta contexto do arquivo (atual ou já anexados na conversa) de forma econômica
     const arquivos = [];
@@ -5304,12 +5345,7 @@ async function prepararMensagensParaAPI(imageBase64 = null, arquivoAtual = null)
     return apiMessages;
 }
 
-function setTypingStatus(txt) {
-    const el = document.getElementById('typing');
-    if (!el) return;
-    el.style.display = 'block';
-    el.innerHTML = (txt || 'J.A.R.V.I.S. está pensando') + '<span>.</span><span>.</span><span>.</span>';
-}
+function setTypingStatus(txt) { const el=document.getElementById('typing'); if(!el)return; el.style.display='block'; el.innerHTML=`<span class="thinking-copy">${escapeHtml(String(txt||'Analisando sua solicitação'))}</span><span class="thinking-dots"> · · ·</span>`; }
 
 async function pedirPermissaoNotificacao() {
     if (!('Notification' in window)) return false;
@@ -5331,9 +5367,6 @@ async function notificarRespostaPronta(texto) {
     const emBackground = document.hidden || !document.hasFocus();
     if (!emBackground) return;
 
-    if (Notification.permission === 'default') {
-        await pedirPermissaoNotificacao();
-    }
     if (Notification.permission !== 'granted') return;
 
     const preview = String(texto || '')
@@ -5387,13 +5420,12 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     atualizarMediaSession('J.A.R.V.I.S.', 'Pensando…');
     document.getElementById('btn-send').style.display = 'none';
     document.getElementById('btn-stop').style.display = 'flex';
-    setTypingStatus('J.A.R.V.I.S. está pensando');
+    setTypingStatus('Analisando sua solicitação');
 
     const msgs = conversas[conversaAtualId].messages;
     let apiMessages = null;
 
-    // Feedback se estiver indexando / buscando trechos de arquivo (pode demorar)
-    if (arquivoAtual || imageBase64) setTypingStatus('Preparando anexo');
+    setTypingStatus(arquivoAtual || imageBase64 ? 'Lendo e organizando o anexo' : 'Consultando contexto e memórias');
 
     let model = modeloPadrao;
     const lastUserMsg = [...msgs].reverse().find(m => m.role === 'user');
@@ -5467,6 +5499,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 
     try {
         apiMessages = await prepararMensagensParaAPI(imageBase64, arquivoAtual);
+        if (!cancelamentoSolicitado) setTypingStatus('Conectando ao modelo ' + labelModelo(modeloPadrao));
         if (cancelamentoSolicitado) throw new DOMException('Geração interrompida', 'AbortError');
         const body = {
             model,
@@ -5538,6 +5571,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
                             clearTimeout(timerMuitoLongo);
                         }
                         fullText += delta;
+                        if (displayedText.length === 0) setTypingStatus('Redigindo resposta');
                         garantirBolhaTemp();
                         // Efeito de digitação gradual: revela um caractere por intervalo.
                         if (!typingInterval) {
