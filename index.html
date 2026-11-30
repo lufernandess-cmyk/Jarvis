@@ -1370,6 +1370,8 @@ function jarvisAlert(msg, opts = {}) {
         const btnOk = document.getElementById('jarvis-dialog-ok');
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
+        const inputEl = document.getElementById('jarvis-dialog-input');
+        if (inputEl) inputEl.style.display = 'none';
         if (!overlay || !msgEl) {
             resolve();
             return;
@@ -1400,6 +1402,8 @@ function confirmarSenha(motivo) {
         const btnOk = document.getElementById('jarvis-dialog-ok');
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
+        const inputEl = document.getElementById('jarvis-dialog-input');
+        if (inputEl) inputEl.style.display = 'none';
         if (!overlay || !msgEl || !passEl) {
             resolve(false);
             return;
@@ -1442,6 +1446,43 @@ function confirmarSenha(motivo) {
     });
 }
 
+function jarvisPrompt(msg, initialValue = '', confirmLabel = 'Salvar') {
+    return new Promise((resolve) => {
+        const overlay = document.getElementById('jarvis-dialog-overlay');
+        const box = document.getElementById('jarvis-dialog');
+        const msgEl = document.getElementById('jarvis-dialog-msg');
+        const inputEl = document.getElementById('jarvis-dialog-input');
+        const passEl = document.getElementById('jarvis-dialog-pass');
+        const btnOk = document.getElementById('jarvis-dialog-ok');
+        const btnCancel = document.getElementById('jarvis-dialog-cancel');
+        if (!overlay || !msgEl || !inputEl) { resolve(null); return; }
+        if (passEl) passEl.style.display = 'none';
+        if (box) box.classList.remove('danger');
+        msgEl.textContent = String(msg || '');
+        inputEl.value = String(initialValue ?? '');
+        inputEl.style.display = 'block';
+        btnCancel.style.display = 'inline-block';
+        btnCancel.textContent = 'Cancelar';
+        btnOk.textContent = confirmLabel;
+        overlay.classList.add('show');
+        const fechar = (value) => {
+            overlay.classList.remove('show');
+            inputEl.style.display = 'none';
+            inputEl.onkeydown = null;
+            resolve(value);
+        };
+        btnOk.onclick = () => fechar(inputEl.value);
+        btnCancel.onclick = () => fechar(null);
+        inputEl.onkeydown = (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                btnOk.click();
+            }
+        };
+        setTimeout(() => { inputEl.focus(); inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length); }, 50);
+    });
+}
+
 function jarvisConfirm(msg) {
     return new Promise((resolve) => {
         const overlay = document.getElementById('jarvis-dialog-overlay');
@@ -1449,6 +1490,8 @@ function jarvisConfirm(msg) {
         const btnOk = document.getElementById('jarvis-dialog-ok');
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
+        const inputEl = document.getElementById('jarvis-dialog-input');
+        if (inputEl) inputEl.style.display = 'none';
         if (!overlay || !msgEl) {
             resolve(false);
             return;
@@ -2218,6 +2261,8 @@ async function recuperarFatosRelevantes(query, topK = 6) {
 // ===================== MEMÓRIAS =====================
 window.abrirGerenciarMemorias = () => {
     bloquearMemoriasAvancadas(); // sempre bloqueada ao abrir
+    const bioButton = document.getElementById('btn-memoria-digital');
+    if (bioButton) bioButton.style.display = localStorage.getItem(BIO_CREDENTIAL_KEY) ? 'flex' : 'none';
     renderizarListaFatos();
     document.getElementById('overlay-memorias').style.display = 'block';
     setTimeout(() => document.getElementById('painel-memorias').style.right = '0', 10);
@@ -5367,7 +5412,10 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 
             if (memoriaMatch) {
                 const fato = memoriaMatch[1].trim();
-                if (fato) {
+                const pareceImportante = fato.length >= 8 && fato.length <= 220 &&
+                    !/\b(hoje|ontem|amanhã|agora|daqui a pouco|esta semana|semana passada|mês passado|por enquanto|temporariamente|só desta vez|nesta conversa)\b/i.test(fato) &&
+                    !/^(o que|como|quando|onde|por que|qual|quanto)\b/i.test(fato);
+                if (fato && pareceImportante) {
                     const jaExiste = fatosMemoria.some(f => f.text.toLowerCase() === fato.toLowerCase());
                     if (!jaExiste) {
                         const salvar = async () => {
