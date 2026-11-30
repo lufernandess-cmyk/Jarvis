@@ -776,7 +776,7 @@
                     <option value="gemini">Google Gemini</option>
                     <option value="openrouter">OpenRouter</option>
                 </select>
-                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">Escolha o serviço usado para gerar as respostas do JARVIS.</p>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">Escolha o serviço usado para gerar as respostas do JARVIS. As chaves ficam salvas no armazenamento local deste navegador; evite configurar em aparelhos compartilhados.</p>
             </div>
             <div class="config-row">
                 <label>Chave da API Groq (principal)</label>
@@ -5105,9 +5105,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 
     let model = modeloPadrao;
     const lastUserMsg = [...msgs].reverse().find(m => m.role === 'user');
-    if ((imageBase64 || lastUserMsg?.image) && apiProvider === 'groq' && !/vision|qwen/i.test(model)) {
-        throw new Error('Para analisar imagens na Groq, selecione um modelo com suporte a visão.');
-    }
+    // O modelo escolhido deve oferecer suporte a imagens quando houver anexo visual.
 
     // tools: browser_search só em modelos gpt-oss (server-side)
     const tools = [];
