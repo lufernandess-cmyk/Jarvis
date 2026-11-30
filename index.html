@@ -1946,7 +1946,7 @@ window.resumirConversa = async () => {
     }).join('\n\n');
 
     const body = {
-        model: modeloPadrao.includes('compound') ? 'openai/gpt-oss-20b' : modeloPadrao,
+        model: apiProvider === 'groq' && (modeloPadrao.includes('compound') || modeloPadrao.includes('qwen')) ? 'openai/gpt-oss-20b' : modeloPadrao,
         messages: [
             {
                 role: 'system',
