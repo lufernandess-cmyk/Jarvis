@@ -5080,9 +5080,8 @@ function falarProximoDaFila() {
 }
 
 function falarJarvis(texto, forcar = false) {
-    if ((!vozAtivada && !forcar) || !('speechSynthesis' in window)) return;
+    if ((!vozAtivada && !forcar) || !('speechSynthesis' in window) || micAtivo) return;
     pausarGatilhoVoz();
-    if (micAtivo) return;
     prepararBackgroundHandlers();
     try { window.speechSynthesis.cancel(); } catch (_) {}
     const limpo = limparTextoParaFala(texto);
@@ -5226,6 +5225,7 @@ window.enviarMensagem = async () => {
             salvarConversas();
             resetCampoTexto();
             tocarSom('recv');
+            retomarGatilhoVoz();
             return;
         }
     }
