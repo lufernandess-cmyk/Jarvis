@@ -916,7 +916,7 @@
                     <option value="1.3">Rapida</option>
                 </select>
             </div>
-            <div class="config-row"><label>Gatilho de voz</label><input type="text" id="cfg-wake-phrase" value="Jarvis" maxlength="32" placeholder="Ex.: Jarvis" autocomplete="off" spellcheck="false"><select id="cfg-wake-enabled"><option value="false">Gatilho desligado</option><option value="true">Gatilho ligado</option></select><button type="button" class="tool-action" id="btn-wake-toggle" onclick="toggleGatilhoVoz()">Iniciar escuta do gatilho</button><div id="wake-status" class="tool-result" aria-live="polite">Escuta desligada.</div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Usa reconhecimento de voz do navegador. A escuta contínua pode ser interrompida pelo Android; com bloqueio de voz ativo, o gatilho não envia comandos sem validação.</p></div>
+            <div class="config-row"><label>Gatilho de voz</label><input type="text" id="cfg-wake-phrase" value="Jarvis" maxlength="32" placeholder="Ex.: Jarvis" autocomplete="off" spellcheck="false"><button type="button" class="tool-action" id="btn-wake-toggle" onclick="toggleGatilhoVoz()">Iniciar escuta do gatilho</button><div id="wake-status" class="tool-result" aria-live="polite">Escuta desligada.</div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Usa reconhecimento de voz do navegador. A escuta contínua pode ser interrompida pelo Android; com bloqueio de voz ativo, o gatilho não envia comandos sem validação.</p></div>
             <div class="config-row" id="cfg-voice-bio-row">
                 <label>Cadastro da sua voz (biometria)</label>
                 <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;line-height:1.4;">
@@ -2543,8 +2543,9 @@ window.abrirConfig = () => {
     setTimeout(() => document.getElementById('painel-config').style.right = '0', 10);
     fecharMenu();
 };
-window.fecharFerramentasLocais=()=>{document.getElementById('painel-tools').style.right='-100%';setTimeout(()=>document.getElementById('overlay-tools').style.display='none',250);};
-window.abrirFerramentasLocais=()=>{document.getElementById('overlay-tools').style.display='block';setTimeout(()=>document.getElementById('painel-tools').style.right='0',10);fecharMenu();atualizarRelogioLocal();atualizarUnidades();};
+let relogioLocalTimer=null;
+window.fecharFerramentasLocais=()=>{document.getElementById('painel-tools').style.right='-100%';setTimeout(()=>document.getElementById('overlay-tools').style.display='none',250);clearInterval(relogioLocalTimer);relogioLocalTimer=null;};
+window.abrirFerramentasLocais=()=>{document.getElementById('overlay-tools').style.display='block';setTimeout(()=>document.getElementById('painel-tools').style.right='0',10);fecharMenu();atualizarRelogioLocal();clearInterval(relogioLocalTimer);relogioLocalTimer=setInterval(atualizarRelogioLocal,1000);atualizarUnidades();};
 
 window.fecharConfig = () => {
     document.getElementById('painel-config').style.right = '-100%';
@@ -4789,10 +4790,13 @@ function escolherVozBot(voices) {
     // 3) qualquer com "male"
     const male = voices.find(v => /\bmale\b/i.test(v.name || ''));
     if (male) return male;
-    // 4) en-GB qualquer
+    // 4) prioriza uma voz em português para evitar ler frases PT-BR com sotaque incompatível.
+    const pt = voices.find(v => /^pt-BR$/i.test(v.lang || '')) || voices.find(v => /^pt/i.test(v.lang || ''));
+    if (pt) return pt;
+    // 5) en-GB ou qualquer voz disponível como último recurso.
     const gb = voices.find(v => /en-GB/i.test(v.lang || ''));
     if (gb) return gb;
-    // 5) qualquer voz disponível (garante que SEMPRE fala)
+    // 6) qualquer voz disponível (garante que SEMPRE fala)
     return voices[0] || null;
 }
 
