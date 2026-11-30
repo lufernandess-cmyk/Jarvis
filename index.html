@@ -811,7 +811,7 @@
                 <label>Modelo padrão (ID do modelo)</label>
                 <input type="text" id="cfg-model" placeholder="Ex.: gemini-2.5-flash" autocomplete="off" spellcheck="false">
                 <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
-                    Informe o ID exato aceito pelo provedor. Sugestões: Groq — openai/gpt-oss-120b; Gemini — gemini-2.5-flash; OpenRouter — openrouter/free. Modelos e disponibilidade podem mudar.
+                    Informe o ID exato aceito pelo provedor. Sugestões: Groq — openai/gpt-oss-120b; Gemini — gemini-4-hydrogen; OpenRouter — openrouter/free. Modelos e disponibilidade podem mudar.
                 </p>
             </div>
             <div class="config-row">
@@ -1125,7 +1125,7 @@ const MODELOS = [
     { provider: 'groq', id: 'groq/compound', label: 'Groq · Compound', short: 'Compound' },
     { provider: 'groq', id: 'groq/compound-mini', label: 'Groq · Compound Mini', short: 'Compound Mini' },
     { provider: 'groq', id: 'qwen/qwen3.8-27b', label: 'Groq · Qwen 3.8 27B', short: 'Qwen 3.8' },
-    { provider: 'gemini', id: 'gemini-2.5-flash', label: 'Gemini · 2.5 Flash', short: 'Gemini Flash' },
+    { provider: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini · 4 Hydrogen', short: 'Gemini 4' },
     { provider: 'openrouter', id: 'openrouter/free', label: 'OpenRouter · Free Router', short: 'OpenRouter Free' }
 ];
 
@@ -2375,7 +2375,7 @@ function ligarAutoSaveConfig() {
     if (providerSelect && providerSelect.dataset.providerChange !== '1') {
         providerSelect.dataset.providerChange = '1';
         providerSelect.addEventListener('change', () => {
-            const defaults = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-2.5-flash', openrouter: 'openrouter/free' };
+            const defaults = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-4-hydrogen', openrouter: 'openrouter/free' };
             apiProvider = providerSelect.value;
             modeloPadrao = defaults[apiProvider] || defaults.groq;
             const modelInput = document.getElementById('cfg-model');
