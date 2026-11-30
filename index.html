@@ -1155,6 +1155,36 @@ const ZIP_LIKE_EXTS = new Set([
 ]);
 
 let currentUser = null;
+
+// Disponibiliza o login antes da inicialização dos módulos restantes.
+window.login = () => {
+    const userEl = document.getElementById('username');
+    const passEl = document.getElementById('password');
+    const user = (userEl?.value || '').trim();
+    const pass = passEl?.value || '';
+    if (!user || !pass) {
+        showAlert('Preencha usuário e senha.');
+        (!user ? userEl : passEl)?.focus();
+        return;
+    }
+    if (user.toLowerCase() !== AUTH_USER.toLowerCase() || pass !== AUTH_PASS) {
+        showAlert('Usuário ou senha incorretos. Verifique os dados e tente novamente.');
+        passEl.value = '';
+        passEl.focus();
+        return;
+    }
+    try {
+        localStorage.setItem('currentUser', AUTH_USER);
+        currentUser = AUTH_USER;
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('app-container').style.display = 'flex';
+        carregarTudo();
+        showAlert('');
+    } catch (err) {
+        console.error('Falha ao iniciar sessão:', err);
+        showAlert('Não foi possível iniciar a sessão neste navegador. Verifique se o armazenamento do site está permitido.');
+    }
+};
 let conversas = {};          // { id: { title, messages, created } }
 let conversaAtualId = null;
 let fatosMemoria = [];       // [{ text, embedding }]
@@ -1825,34 +1855,7 @@ function checkAuth() {
         currentUser = null;
     }
 }
-window.login = () => {
-    const userEl = document.getElementById('username');
-    const passEl = document.getElementById('password');
-    const user = (userEl?.value || '').trim();
-    const pass = passEl?.value || '';
-    if (!user || !pass) {
-        showAlert('Preencha usuário e senha.');
-        (!user ? userEl : passEl)?.focus();
-        return;
-    }
-    if (user.toLowerCase() !== AUTH_USER.toLowerCase() || pass !== AUTH_PASS) {
-        showAlert('Usuário ou senha incorretos. Verifique os dados e tente novamente.');
-        passEl.value = '';
-        passEl.focus();
-        return;
-    }
-    try {
-        localStorage.setItem('currentUser', AUTH_USER);
-        currentUser = AUTH_USER;
-        document.getElementById('auth-overlay').style.display = 'none';
-        document.getElementById('app-container').style.display = 'flex';
-        carregarTudo();
-        showAlert('');
-    } catch (err) {
-        console.error('Falha ao iniciar sessão:', err);
-        showAlert('Não foi possível iniciar a sessão neste navegador. Verifique se o armazenamento do site está permitido.');
-    }
-};
+
 window.fazerLogout = async () => {
     if (await jarvisConfirm('Deseja sair?')) {
         pararMicrofone(true);
