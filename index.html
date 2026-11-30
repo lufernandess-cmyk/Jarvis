@@ -2325,7 +2325,9 @@ window.desbloquearMemoriasAvancadas = async (metodo = 'senha') => {
     if (metodo === 'digital') {
         autorizado = await validarDigitalLocal();
         if (!autorizado) {
-            // validarDigitalLocal já informa quando não há cadastro ou suporte biométrico.
+            if (localStorage.getItem(BIO_CREDENTIAL_KEY)) {
+                showAlert('Não foi possível validar a digital. Tente novamente ou use a senha.');
+            }
             return;
         }
     } else {
