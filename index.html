@@ -5621,17 +5621,21 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
                         }
                         fullText += delta;
                         garantirBolhaTemp();
-                        // Efeito de digitação gradual: revela um caractere por intervalo.
+                        // Renderiza pequenos lotes para reduzir reprocessamentos do Markdown e do layout.
                         if (!typingInterval) {
                             typingInterval = setInterval(() => {
                                 if (cancelamentoSolicitado || displayedText.length >= fullText.length) return;
-                                displayedText = fullText.slice(0, displayedText.length + 1);
+                                const acompanharScroll =
+                                    chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+                                const novosCaracteres = Array.from(fullText.slice(displayedText.length)).slice(0, 2).join('');
+                                if (!novosCaracteres) return;
+                                displayedText += novosCaracteres;
                                 const el = document.getElementById(tempId);
                                 if (el) {
                                     el.innerHTML = parseMarkdown(displayedText);
-                                    chat.scrollTop = chat.scrollHeight;
+                                    if (acompanharScroll) chat.scrollTop = chat.scrollHeight;
                                 }
-                            }, 28);
+                            }, 45);
                         }
                     }
                 } catch {
