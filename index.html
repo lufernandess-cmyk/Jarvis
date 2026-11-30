@@ -5067,6 +5067,47 @@ function resetCampoTexto() {
     delete campo.dataset.micAccum;
 }
 
+function normalizarComandoIA(valor) {
+    return String(valor || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function executarComandoTrocaIA(texto) {
+    const frase = normalizarComandoIA(texto);
+    const verbo = ['mude', 'mudar', 'troque', 'trocar', 'altere', 'alterar', 'use', 'utilize', 'selecione', 'selecionar', 'ative', 'ativar', 'passe', 'passar', 'volte', 'voltar'].some(v => frase.split(/\s+/).includes(v));
+    if (!verbo) return null;
+
+    const provedores = { groq: ['groq'], gemini: ['gemini', 'google'], openrouter: ['openrouter', 'open router'] };
+    let provedorAlvo = null;
+    for (const [id, aliases] of Object.entries(provedores)) {
+        if (aliases.some(alias => frase.includes(alias))) { provedorAlvo = id; break; }
+    }
+    const modeloEncontrado = MODELOS.find(modelo => [modelo.id, modelo.label, modelo.short].some(termo => frase.includes(normalizarComandoIA(termo))));
+    if (!provedorAlvo && !modeloEncontrado) return null;
+    if (modeloEncontrado) provedorAlvo = modeloEncontrado.provider;
+
+    const chaves = { groq: chavesDisponiveis().length > 0, gemini: !!geminiApiKey.trim(), openrouter: !!openRouterApiKey.trim() };
+    if (!chaves[provedorAlvo]) return 'Não encontrei uma chave API cadastrada para ' + provedorAlvo.toUpperCase() + '. Configure a chave nas Configurações antes de trocar.';
+
+    const provedorAnterior = apiProvider;
+    const modeloAnterior = modeloPadrao;
+    apiProvider = provedorAlvo;
+    modeloPadrao = modeloEncontrado ? modeloEncontrado.id : (MODELOS.find(m => m.provider === provedorAlvo && m.id === modeloPadrao)?.id || MODELOS.find(m => m.provider === provedorAlvo)?.id);
+    if (!modeloPadrao) { apiProvider = provedorAnterior; modeloPadrao = modeloAnterior; return 'Não há modelos configurados para ' + provedorAlvo.toUpperCase() + '.'; }
+
+    if (currentUser) {
+        localStorage.setItem('jarvis_provider_' + currentUser, apiProvider);
+        localStorage.setItem('jarvis_model_' + currentUser, modeloPadrao);
+    }
+    const providerSelect = document.getElementById('cfg-provider');
+    const modelInput = document.getElementById('cfg-model');
+    if (providerSelect) providerSelect.value = apiProvider;
+    if (modelInput) modelInput.value = modeloPadrao;
+    atualizarUIModelo();
+    atualizarStatusBar();
+    if (provedorAnterior === apiProvider && modeloAnterior === modeloPadrao) return 'Já estou usando ' + apiProvider.toUpperCase() + ' · ' + labelModelo(modeloPadrao) + '.';
+    return 'Configuração alterada. Agora estou usando ' + apiProvider.toUpperCase() + ' · ' + labelModelo(modeloPadrao) + '. A próxima resposta será gerada por esse modelo.';
+}
+
 window.enviarMensagem = async () => {
     if (gerando) return;
     if (arquivoProcessando) {
@@ -5080,6 +5121,22 @@ window.enviarMensagem = async () => {
     if (!texto && !temImagem && !temArquivoTexto) return;
 
     const msgs = conversas[conversaAtualId].messages;
+
+    // Comandos locais de troca de provedor/modelo não dependem da interpretação da IA.
+    if (!temImagem && !temArquivoTexto) {
+        const respostaComando = executarComandoTrocaIA(texto);
+        if (respostaComando) {
+            msgs.push({ role: 'user', content: texto });
+            adicionarChat('user', texto, msgs.length - 1);
+            msgs.push({ role: 'assistant', content: respostaComando });
+            adicionarChat('jarvis', respostaComando, msgs.length - 1);
+            salvarConversas();
+            resetCampoTexto();
+            tocarSom('recv');
+            return;
+        }
+    }
+
     if (msgs.length <= 1) {
         conversas[conversaAtualId].title = (texto || arquivoNome || 'Nova conversa').slice(0, 40);
         renderChatList();
