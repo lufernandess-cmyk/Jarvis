@@ -10,6 +10,14 @@
     <meta name="application-name" content="J.A.R.V.I.S.">
     <meta name="theme-color" content="#0B0E14" id="meta-theme-color">
     <meta name="color-scheme" content="dark">
+    <script>
+        // Evita o flash da tela de login em sessões já reconhecidas.
+        try {
+            if (localStorage.getItem('currentUser') === 'Lucas') {
+                document.documentElement.classList.add('has-session');
+            }
+        } catch (_) {}
+    </script>
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -61,6 +69,8 @@
         }
 
         /* ===== AUTH ===== */
+        html.has-session #auth-overlay { display: none; }
+        html.has-session #app-container { display: flex; }
         #auth-overlay {
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             height: 100%; width: 100%; gap: 14px; background: var(--bg); padding: 20px;
@@ -1543,7 +1553,7 @@ function jarvisConfirm(msg) {
 }
 
 // ===================== INIT =====================
-window.onload = async () => {
+window.addEventListener('DOMContentLoaded', async () => {
     initEmbeddings();
     checkAuth();
     atualizarUIModelo();
@@ -1559,7 +1569,7 @@ window.onload = async () => {
             btn.classList.remove('open');
         }
     });
-};
+});
 
 /**
  * Encaixa body no visualViewport (teclado, barra do Chrome, gesture bar).
