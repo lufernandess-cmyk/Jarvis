@@ -91,10 +91,11 @@
 
         /* ===== SIDEBAR ===== */
         #overlay-menu {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
+            display: none; position: fixed; top: var(--app-top, 0px); left: 0; right: 0;
+            height: var(--app-height, 100dvh); background: rgba(0,0,0,0.55); z-index: 100;
         }
         #sidebar {
-            position: fixed; top: 0; left: -300px; width: 280px; height: 100%;
+            position: fixed; top: var(--app-top, 0px); left: -300px; width: 280px; height: var(--app-height, 100dvh);
             background: var(--bg2); border-right: 1px solid var(--border);
             z-index: 101; transition: left 0.25s ease; display: flex; flex-direction: column;
             padding: 16px 0;
@@ -132,7 +133,7 @@
         .chat-search-wrap { padding: 0 10px 8px; flex-shrink: 0; }
         .chat-search {
             width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
-            background: var(--bg3); color: var(--text); outline: none; font-size: 13px;
+            background: var(--bg3); color: var(--text); outline: none; font-size: 16px;
         }
         .chat-search::placeholder { color: var(--text-muted); }
         .chat-item {
@@ -478,10 +479,10 @@
         .preview-remove:hover { color: var(--danger); background: rgba(255,68,68,0.12); }
 
         /* ===== PANELS ===== */
-        .overlay-panel { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; }
+        .overlay-panel { display: none; position: fixed; top: var(--app-top, 0px); left: 0; right: 0; height: var(--app-height, 100dvh); background: rgba(0,0,0,0.6); z-index: 200; }
         .painel {
-            display: flex; flex-direction: column; position: fixed; top: 0; right: -100%;
-            width: 100%; max-width: 380px; height: 100%; background: var(--bg2);
+            display: flex; flex-direction: column; position: fixed; top: var(--app-top, 0px); right: -100%;
+            width: 100%; max-width: 380px; height: var(--app-height, 100dvh); max-height: var(--app-height, 100dvh); background: var(--bg2);
             border-left: 1px solid var(--border); z-index: 201; transition: right 0.25s ease;
         }
         .painel-header {
@@ -490,7 +491,7 @@
         }
         .painel-titulo { color: var(--accent); font-weight: bold; font-size: 15px; }
         .painel-fechar { background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-        .lista-memorias { flex: 1; overflow-y: auto; padding: 12px 16px; }
+        .lista-memorias { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 16px; }
         .memoria-item {
             background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
             padding: 10px 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.4;
@@ -576,7 +577,7 @@
 
         /* Dialogo estilo J.A.R.V.I.S. (substitui alert/confirm do navegador) */
         #jarvis-dialog-overlay {
-            display: none; position: fixed; inset: 0; z-index: 10000;
+            display: none; position: fixed; top: var(--app-top, 0px); left: 0; right: 0; height: var(--app-height, 100dvh); z-index: 10000;
             background: rgba(0,0,0,0.65); align-items: center; justify-content: center;
             padding: 20px;
         }
@@ -585,7 +586,9 @@
             background: var(--bg2); border: 1px solid var(--accent); border-radius: 14px;
             padding: 20px 18px 16px; max-width: 340px; width: 100%;
             box-shadow: 0 8px 40px rgba(0,0,0,0.45);
+            max-height: calc(var(--app-height, 100dvh) - 32px); overflow-y: auto; overscroll-behavior: contain;
         }
+        #jarvis-dialog-input, #jarvis-dialog-pass, #busca-conversas, #novo-fato, #novo-fato-avancado { font-size: 16px !important; }
         #jarvis-dialog-title {
             color: var(--accent); font-size: 12px; font-weight: bold; letter-spacing: 2px;
             text-transform: uppercase; margin-bottom: 10px;
@@ -618,7 +621,7 @@
 
         /* Menu de anexo (+) */
         #attach-overlay {
-            display: none; position: fixed; inset: 0; z-index: 9000;
+            display: none; position: fixed; top: var(--app-top, 0px); left: 0; right: 0; height: var(--app-height, 100dvh); z-index: 9000;
             background: rgba(0,0,0,0.55);
         }
         #attach-overlay.show { display: block; }
@@ -1362,6 +1365,7 @@ let arquivoCancelToken = 0; // incrementa para cancelar processamento em andamen
 let arquivosPorConversa = {};  // { conversaId: [ arquivoPendente, ... ] }
 let abortController = null;
 let gerando = false;
+let cancelarGeracaoAtiva = null;
 
 function safeJsonParse(raw, fallback) {
     try {
@@ -1606,10 +1610,15 @@ function iniciarAjusteViewport() {
         setTimeout(aplicarAgora, 600);
     });
     document.addEventListener('focusin', (e) => {
-        if (e.target && e.target.id === 'campoTexto') {
-            setTimeout(aplicarAgora, 50);
-            setTimeout(aplicarAgora, 250);
-            setTimeout(aplicarAgora, 500);
+        const alvo = e.target;
+        if (alvo && (alvo.matches('input, textarea, select, [contenteditable="true"]'))) {
+            [50, 180, 350].forEach(ms => setTimeout(() => {
+                aplicarAgora();
+                const painel = alvo.closest('.painel, #sidebar, #jarvis-dialog');
+                if (painel && document.activeElement === alvo) {
+                    try { alvo.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+                }
+            }, ms));
         }
     });
     document.addEventListener('focusout', () => {
@@ -2296,11 +2305,11 @@ window.fecharGerenciarMemorias = () => {
 async function validarDigitalLocal() {
     const savedId = localStorage.getItem(BIO_CREDENTIAL_KEY);
     if (!savedId) {
-        showAlert('Nenhuma digital cadastrada neste navegador. Saia da conta e use “ATIVAR ACESSO POR DIGITAL” na tela de login.');
+        await jarvisAlert('Nenhuma digital cadastrada neste navegador. Saia da conta e use “ATIVAR ACESSO POR DIGITAL” na tela de login.');
         return false;
     }
     if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
-        showAlert('Biometria indisponível. Abra o J.A.R.V.I.S. por HTTPS em um navegador compatível.');
+        await jarvisAlert('Biometria indisponível. Abra o J.A.R.V.I.S. por HTTPS em um navegador compatível.');
         return false;
     }
     try {
@@ -2313,9 +2322,15 @@ async function validarDigitalLocal() {
                 timeout: 60000
             }
         });
-        return !!assertion && bytesParaBase64Url(new Uint8Array(assertion.rawId)) === savedId;
+        const valido = !!assertion && bytesParaBase64Url(new Uint8Array(assertion.rawId)) === savedId;
+        if (!valido) await jarvisAlert('A credencial biométrica não corresponde ao cadastro deste navegador. Cadastre novamente pela tela de login.');
+        return valido;
     } catch (err) {
-        if (err.name !== 'NotAllowedError') console.warn('Validação biométrica das memórias:', err);
+        console.warn('Validação biométrica das memórias:', err);
+        const mensagem = err.name === 'NotAllowedError'
+            ? 'Autenticação cancelada, não autorizada ou indisponível. Tente novamente ou use a senha.'
+            : `Falha ao validar a digital: ${err.message || 'erro desconhecido'}. Tente novamente ou use a senha.`;
+        await jarvisAlert(mensagem);
         return false;
     }
 }
@@ -2324,12 +2339,7 @@ window.desbloquearMemoriasAvancadas = async (metodo = 'senha') => {
     let autorizado = false;
     if (metodo === 'digital') {
         autorizado = await validarDigitalLocal();
-        if (!autorizado) {
-            if (localStorage.getItem(BIO_CREDENTIAL_KEY)) {
-                showAlert('Não foi possível validar a digital. Tente novamente ou use a senha.');
-            }
-            return;
-        }
+        if (!autorizado) return;
     } else {
         autorizado = await confirmarSenha('Digite a senha para acessar as Memórias avançadas.');
     }
@@ -5351,6 +5361,9 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         return;
     }
     gerando = true;
+    cancelarGeracaoAtiva = null;
+    const sinalGeracao = new AbortController();
+    abortController = sinalGeracao;
     prepararBackgroundHandlers();
     iniciarKeepAliveAudio();
     ativarWakeLock();
@@ -5360,10 +5373,10 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     setTypingStatus('J.A.R.V.I.S. está pensando');
 
     const msgs = conversas[conversaAtualId].messages;
+    let apiMessages = null;
 
     // Feedback se estiver indexando / buscando trechos de arquivo (pode demorar)
     if (arquivoAtual || imageBase64) setTypingStatus('Preparando anexo');
-    const apiMessages = await prepararMensagensParaAPI(imageBase64, arquivoAtual);
 
     let model = modeloPadrao;
     const lastUserMsg = [...msgs].reverse().find(m => m.role === 'user');
@@ -5378,13 +5391,25 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         setTypingStatus('J.A.R.V.I.S. está pensando');
     }
 
-    abortController = new AbortController();
     const tempId = 'temp-' + Date.now();
     const chat = document.getElementById('chat');
     let fullText = '';
     let displayedText = '';
     let typingInterval = null;
     let primeiroToken = false;
+    let cancelamentoSolicitado = false;
+    cancelarGeracaoAtiva = () => {
+        if (cancelamentoSolicitado) return;
+        cancelamentoSolicitado = true;
+        fullText = displayedText;
+        if (typingInterval) {
+            clearInterval(typingInterval);
+            typingInterval = null;
+        }
+        clearTimeout(timerLongo);
+        clearTimeout(timerMuitoLongo);
+        try { sinalGeracao.abort(); } catch (_) {}
+    };
 
     // Se demorar, avisa sem criar balão vazio
     const timerLongo = setTimeout(() => {
@@ -5424,6 +5449,8 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     };
 
     try {
+        apiMessages = await prepararMensagensParaAPI(imageBase64, arquivoAtual);
+        if (cancelamentoSolicitado) throw new DOMException('Geração interrompida', 'AbortError');
         const body = {
             model,
             messages: apiMessages,
@@ -5498,7 +5525,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
                         // Efeito de digitação gradual: revela um caractere por intervalo.
                         if (!typingInterval) {
                             typingInterval = setInterval(() => {
-                                if (displayedText.length >= fullText.length) return;
+                                if (cancelamentoSolicitado || displayedText.length >= fullText.length) return;
                                 displayedText = fullText.slice(0, displayedText.length + 1);
                                 const el = document.getElementById(tempId);
                                 if (el) {
@@ -5517,9 +5544,10 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         clearTimeout(timerLongo);
         clearTimeout(timerMuitoLongo);
         // Aguarda a animação revelar todo o texto recebido antes de finalizar a bolha.
-        while (displayedText.length < fullText.length) {
+        while (!cancelamentoSolicitado && displayedText.length < fullText.length) {
             await new Promise(resolve => setTimeout(resolve, 30));
         }
+        if (cancelamentoSolicitado) throw new DOMException('Geração interrompida', 'AbortError');
         if (typingInterval) {
             clearInterval(typingInterval);
             typingInterval = null;
@@ -5585,7 +5613,8 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         clearTimeout(timerLongo);
         clearTimeout(timerMuitoLongo);
         if (err.name === 'AbortError') {
-            // mantém o que já chegou na tela
+            // Mantém somente o trecho que já estava visível no instante do clique.
+            fullText = displayedText;
             if (fullText && fullText.trim()) {
                 const parcial = fullText.trim() + '\n\n_(geração interrompida)_';
                 msgs.push({ role: 'assistant', content: parcial });
@@ -5607,6 +5636,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         clearTimeout(timerLongo);
         clearTimeout(timerMuitoLongo);
         if (typingInterval) clearInterval(typingInterval);
+        cancelarGeracaoAtiva = null;
         gerando = false;
         document.getElementById('btn-send').style.display = 'flex';
         document.getElementById('btn-stop').style.display = 'none';
@@ -5621,6 +5651,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 }
 
 window.pararGeracao = () => {
+    if (cancelarGeracaoAtiva) cancelarGeracaoAtiva();
     if (abortController) {
         try { abortController.abort(); } catch (_) {}
     }
