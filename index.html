@@ -4512,6 +4512,7 @@ async function iniciarGravacaoWhisper() {
         pararTracksMic();
         micAtivo = false;
         atualizarUIMic();
+        retomarGatilhoVoz();
         micVoiceFrames = framesCopia;
 
         if (!chunks.length) {
@@ -4628,6 +4629,7 @@ async function iniciarMicrofone() {
     if (!recognition) {
         micAtivo = false;
         atualizarUIMic();
+        retomarGatilhoVoz();
         jarvisAlert('Configure a chave Groq em Configurações para ditado preciso, ou use Chrome com internet.');
         return;
     }
@@ -5081,11 +5083,11 @@ function falarProximoDaFila() {
 
 function falarJarvis(texto, forcar = false) {
     if ((!vozAtivada && !forcar) || !('speechSynthesis' in window) || micAtivo) return;
-    pausarGatilhoVoz();
     prepararBackgroundHandlers();
     try { window.speechSynthesis.cancel(); } catch (_) {}
     const limpo = limparTextoParaFala(texto);
     if (!limpo) return;
+    pausarGatilhoVoz();
 
     _ttsFila = dividirTextoParaTts(limpo);
     _ttsFalando = true;
