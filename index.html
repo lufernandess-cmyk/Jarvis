@@ -4749,7 +4749,45 @@ window.toggleMic = async () => {
 
 
 let wakeRecognitionPausado=false,wakeRecognitionRetryTimer=null;
+let wakeUltimoDisparo=0;
+const WAKE_COOLDOWN_MS=2500;
 function atualizarStatusGatilhoVoz(m){const e=document.getElementById('wake-status');if(e)e.textContent=m;}
+function normalizarTokenGatilho(valor){
+ return String(valor||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+}
+function distanciaEdicaoGatilho(a,b){
+ if(Math.abs(a.length-b.length)>1)return 2;
+ let i=0,j=0,erros=0;
+ while(i<a.length&&j<b.length){
+  if(a[i]===b[j]){i++;j++;continue;}
+  if(++erros>1)return erros;
+  if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}
+ }
+ if(i<a.length||j<b.length)erros++;
+ return erros;
+}
+function localizarGatilhoNaTranscricao(transcricao,frase){
+ const tokens=[...String(transcricao||'').matchAll(/\S+/g)].map(m=>({
+  raw:m[0],start:m.index,end:m.index+m[0].length,norm:normalizarTokenGatilho(m[0])
+ })).filter(t=>t.norm);
+ const alvo=String(frase||'').trim().split(/\s+/).map(normalizarTokenGatilho).filter(Boolean);
+ if(!alvo.length||tokens.length<alvo.length)return null;
+ let melhor=null;
+ for(let i=0;i<=tokens.length-alvo.length;i++){
+  let erros=0,valid=true;
+  for(let j=0;j<alvo.length;j++){
+   const esperado=alvo[j],ouvido=tokens[i+j].norm;
+   if(ouvido===esperado)continue;
+   // Tolerância de apenas um caractere para palavras longas; palavras curtas
+   // permanecem exatas para evitar ativações por conversas comuns.
+   if(esperado.length>=5&&ouvido.length>=esperado.length-1&&distanciaEdicaoGatilho(esperado,ouvido)===1)erros++;
+   else{valid=false;break;}
+  }
+  if(valid&&(!melhor||erros<melhor.erros))melhor={start:i,end:i+alvo.length-1,erros};
+ }
+ if(!melhor)return null;
+ return {end:tokens[melhor.end].end,erros:melhor.erros};
+}
 function pausarGatilhoVoz(){wakeRecognitionPausado=true;clearTimeout(wakeRecognitionRetryTimer);try{wakeRecognition?.stop();}catch(_){}}
 function retomarGatilhoVoz(){if(!currentUser||document.hidden)return;wakeRecognitionPausado=false;iniciarGatilhoVozAutomatico(true);}
 function iniciarGatilhoVozAutomatico(silencioso=false){
@@ -4757,8 +4795,34 @@ function iniciarGatilhoVozAutomatico(silencioso=false){
  if(!SR){atualizarStatusGatilhoVoz('Este navegador não oferece reconhecimento contínuo de voz.');return;}
  fraseGatilhoVoz=(document.getElementById('cfg-wake-phrase')?.value||fraseGatilhoVoz||'Jarvis').trim().slice(0,32)||'Jarvis';
  if(wakeRecognitionAtivo&&wakeRecognition)return;try{wakeRecognition?.abort();}catch(_){}
- const rec=new SR();wakeRecognition=rec;rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;wakeRecognitionAtivo=true;
- rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(!r.isFinal)continue;let b=r[0];for(let a=1;a<r.length;a++)if((r[a].confidence||0)>(b.confidence||0))b=r[a];const said=String(b?.transcript||'').trim(),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim(),heard=norm(said),trigger=norm(fraseGatilhoVoz),at=heard.indexOf(trigger);if(at<0)continue;const rawAt=said.toLowerCase().indexOf(fraseGatilhoVoz.toLowerCase()),cmd=said.slice(Math.max(0,(rawAt>=0?rawAt:at)+fraseGatilhoVoz.length)).replace(/^[\s,.:;!?\-–—]+/,'').trim(),input=document.getElementById('campoTexto');if(!input)continue;if(vozBloqueioAtivo()){if(cmd){input.value=cmd;autoResize(input);}mostrarToastStatus('Gatilho detectado. Toque no microfone para validar sua voz antes de enviar.');return;}if(!cmd){mostrarToastStatus('Gatilho detectado. Diga o comando após “'+fraseGatilhoVoz+'”.');continue;}pausarGatilhoVoz();input.value=cmd;autoResize(input);enviarMensagem();return;}};
+ const rec=new SR();wakeRecognition=rec;rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;wakeRecognitionAtivo=true;
+ rec.onresult=ev=>{
+  for(let i=ev.resultIndex;i<ev.results.length;i++){
+   const resultado=ev.results[i];if(!resultado.isFinal)continue;
+   // Avalia todas as hipóteses do navegador, priorizando correspondência exata
+   // e usando confiança apenas como desempate (alguns Android retornam 0).
+   const candidatos=[];
+   for(let a=0;a<resultado.length;a++){
+    const alternativa=resultado[a],said=String(alternativa?.transcript||'').trim();
+    if(!said)continue;
+    const match=localizarGatilhoNaTranscricao(said,fraseGatilhoVoz);
+    if(match)candidatos.push({said,match,confidence:Number(alternativa.confidence)||0});
+   }
+   candidatos.sort((a,b)=>a.match.erros-b.match.erros||b.confidence-a.confidence);
+   const candidato=candidatos[0];if(!candidato)continue;
+   const agora=Date.now();if(agora-wakeUltimoDisparo<WAKE_COOLDOWN_MS)continue;
+   wakeUltimoDisparo=agora;
+   const cmd=candidato.said.slice(candidato.match.end).replace(/^[\s,.:;!?\-–—]+/,'').trim();
+   const input=document.getElementById('campoTexto');if(!input)continue;
+   if(vozBloqueioAtivo()){
+    if(cmd){input.value=cmd;autoResize(input);}
+    mostrarToastStatus('Gatilho detectado. Toque no microfone para validar sua voz antes de enviar.');
+    continue;
+   }
+   if(!cmd){mostrarToastStatus('Gatilho detectado. Diga o comando após “'+fraseGatilhoVoz+'”.');continue;}
+   pausarGatilhoVoz();input.value=cmd;autoResize(input);enviarMensagem();return;
+  }
+ };
  rec.onerror=e=>{if(e.error==='aborted'||e.error==='no-speech')return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){wakeRecognitionAtivo=false;atualizarStatusGatilhoVoz('Permissão de microfone negada. Autorize o microfone nas permissões do navegador.');}else atualizarStatusGatilhoVoz('Reconhecimento interrompido ('+e.error+'). Tentando retomar…');};
  rec.onend=()=>{if(wakeRecognition!==rec)return;wakeRecognition=null;if(wakeRecognitionAtivo&&!wakeRecognitionPausado&&!document.hidden&&currentUser){clearTimeout(wakeRecognitionRetryTimer);wakeRecognitionRetryTimer=setTimeout(()=>iniciarGatilhoVozAutomatico(true),700);}};
  try{rec.start();atualizarStatusGatilhoVoz('Escutando “'+fraseGatilhoVoz+'” enquanto o app estiver em primeiro plano.');}catch(err){wakeRecognitionAtivo=false;atualizarStatusGatilhoVoz('Não foi possível iniciar. Verifique a permissão de microfone e reabra o app.');if(!silencioso)console.warn(err);}
