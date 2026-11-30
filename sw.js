@@ -1,5 +1,5 @@
 /* Service Worker — J.A.R.V.I.S. PWA */
-const CACHE = 'jarvis-v14';
+const CACHE = 'jarvis-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -70,4 +70,16 @@ self.addEventListener('fetch', (event) => {
       return cached || fetched;
     })
   );
+});
+
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) return client.focus();
+    }
+    if (clients.openWindow) return clients.openWindow(self.registration.scope);
+  })());
 });
