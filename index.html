@@ -677,24 +677,12 @@
     <!-- AUTH — sem type=password / sem form nativo (bloqueia gerenciadores de senha) -->
     <div id="auth-overlay" role="presentation" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other">
         <h2>J.A.R.V.I.S. Auth</h2>
-        <!-- honeypots invisíveis para confundir password managers -->
-        <input type="text" tabindex="-1" aria-hidden="true" autocomplete="username"
-            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" value="">
-        <input type="password" tabindex="-1" aria-hidden="true" autocomplete="current-password"
-            style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" value="">
-        <input type="text" id="username" name="j_u_x9k2" placeholder="Usuário"
-            autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-            inputmode="text" aria-autocomplete="none" data-form-type="other"
-            data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true"
-            readonly onfocus="this.removeAttribute('readonly')">
-        <!-- type=text + máscara CSS: gerenciadores não tratam como senha -->
-        <input type="text" id="password" name="j_p_m7q1" placeholder="Senha / PIN"
-            autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-            inputmode="text" aria-autocomplete="none" data-form-type="other"
-            data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true"
-            class="pin-mask"
-            readonly onfocus="this.removeAttribute('readonly')"
-            onkeydown="if(event.key==='Enter')login()">
+        <input type="text" id="username" name="username" placeholder="Usuário"
+            autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+            inputmode="text" aria-autocomplete="inline">
+        <input type="password" id="password" name="password" placeholder="Senha / PIN"
+            autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"
+            inputmode="text" onkeydown="if(event.key==='Enter')login()">
         <button class="btn-login" type="button" onclick="login()" tabindex="0">ENTRAR COM USUÁRIO E SENHA</button>
         <div id="bio-or-divider" style="display:none;width:100%;max-width:300px;align-items:center;gap:10px;color:var(--text-muted);font-size:11px;">
             <span style="height:1px;flex:1;background:var(--border);"></span><span>OU</span><span style="height:1px;flex:1;background:var(--border);"></span>
@@ -1838,14 +1826,31 @@ function checkAuth() {
     }
 }
 window.login = () => {
-    const user = document.getElementById('username').value.trim();
-    const pass = document.getElementById('password').value.trim();
-    if (!user || !pass) return showAlert('Preencha usuário e senha!');
-    if (user === AUTH_USER && pass === AUTH_PASS) {
+    const userEl = document.getElementById('username');
+    const passEl = document.getElementById('password');
+    const user = (userEl?.value || '').trim();
+    const pass = passEl?.value || '';
+    if (!user || !pass) {
+        showAlert('Preencha usuário e senha.');
+        (!user ? userEl : passEl)?.focus();
+        return;
+    }
+    if (user.toLowerCase() !== AUTH_USER.toLowerCase() || pass !== AUTH_PASS) {
+        showAlert('Usuário ou senha incorretos. Verifique os dados e tente novamente.');
+        passEl.value = '';
+        passEl.focus();
+        return;
+    }
+    try {
         localStorage.setItem('currentUser', AUTH_USER);
-        checkAuth();
-    } else {
-        showAlert('Acesso negado.');
+        currentUser = AUTH_USER;
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('app-container').style.display = 'flex';
+        carregarTudo();
+        showAlert('');
+    } catch (err) {
+        console.error('Falha ao iniciar sessão:', err);
+        showAlert('Não foi possível iniciar a sessão neste navegador. Verifique se o armazenamento do site está permitido.');
     }
 };
 window.fazerLogout = async () => {
