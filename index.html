@@ -5655,7 +5655,7 @@ window.pararGeracao = () => {
     if (abortController) {
         try { abortController.abort(); } catch (_) {}
     }
-    gerando = false;
+    // Mantém o bloqueio de novos envios até o finally encerrar a requisição atual.
     const btnSend = document.getElementById('btn-send');
     const btnStop = document.getElementById('btn-stop');
     const typing = document.getElementById('typing');
