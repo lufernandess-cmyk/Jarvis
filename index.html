@@ -700,7 +700,7 @@
             <span style="height:1px;flex:1;background:var(--border);"></span><span>OU</span><span style="height:1px;flex:1;background:var(--border);"></span>
         </div>
         <button class="btn-register" type="button" id="btn-bio-login" onclick="loginComBiometria()" style="display:none;">ENTRAR COM DIGITAL</button>
-        <button class="btn-register" type="button" onclick="cadastrarBiometriaLocal()">ATIVAR ACESSO POR DIGITAL</button>
+        <button class="btn-register" type="button" id="btn-bio-enroll" onclick="cadastrarBiometriaLocal()">ATIVAR ACESSO POR DIGITAL</button>
         <p id="auth-msg"></p>
         <p style="max-width:300px;text-align:center;font-size:11px;color:var(--text-muted);line-height:1.4;">A digital é validada pelo Android neste aparelho. Este modo local é uma conveniência, não substitui autenticação segura com servidor.</p>
     </div>
@@ -1695,8 +1695,10 @@ function base64UrlParaBytes(value) {
 function atualizarBotaoBiometria() {
     const hasCredential = !!localStorage.getItem(BIO_CREDENTIAL_KEY);
     const btn = document.getElementById('btn-bio-login');
+    const enrollBtn = document.getElementById('btn-bio-enroll');
     const divider = document.getElementById('bio-or-divider');
     if (btn) btn.style.display = hasCredential ? 'block' : 'none';
+    if (enrollBtn) enrollBtn.style.display = hasCredential ? 'none' : 'block';
     if (divider) divider.style.display = hasCredential ? 'flex' : 'none';
 }
 
