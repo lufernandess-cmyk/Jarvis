@@ -5325,6 +5325,8 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     const tempId = 'temp-' + Date.now();
     const chat = document.getElementById('chat');
     let fullText = '';
+    let displayedText = '';
+    let typingInterval = null;
     let primeiroToken = false;
 
     // Se demorar, avisa sem criar balão vazio
@@ -5435,12 +5437,18 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
                             clearTimeout(timerMuitoLongo);
                         }
                         fullText += delta;
-                        // mostra assim que o primeiro trecho chega
                         garantirBolhaTemp();
-                        const el = document.getElementById(tempId);
-                        if (el) {
-                            el.innerHTML = parseMarkdown(fullText);
-                            chat.scrollTop = chat.scrollHeight;
+                        // Efeito de digitação gradual: revela um caractere por intervalo.
+                        if (!typingInterval) {
+                            typingInterval = setInterval(() => {
+                                if (displayedText.length >= fullText.length) return;
+                                displayedText = fullText.slice(0, displayedText.length + 1);
+                                const el = document.getElementById(tempId);
+                                if (el) {
+                                    el.innerHTML = parseMarkdown(displayedText);
+                                    chat.scrollTop = chat.scrollHeight;
+                                }
+                            }, 28);
                         }
                     }
                 } catch {
@@ -5451,6 +5459,14 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 
         clearTimeout(timerLongo);
         clearTimeout(timerMuitoLongo);
+        // Aguarda a animação revelar todo o texto recebido antes de finalizar a bolha.
+        while (displayedText.length < fullText.length) {
+            await new Promise(resolve => setTimeout(resolve, 30));
+        }
+        if (typingInterval) {
+            clearInterval(typingInterval);
+            typingInterval = null;
+        }
 
         // finaliza
         if (fullText) {
@@ -5533,6 +5549,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     } finally {
         clearTimeout(timerLongo);
         clearTimeout(timerMuitoLongo);
+        if (typingInterval) clearInterval(typingInterval);
         gerando = false;
         document.getElementById('btn-send').style.display = 'flex';
         document.getElementById('btn-stop').style.display = 'none';
