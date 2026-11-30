@@ -696,7 +696,10 @@
             readonly onfocus="this.removeAttribute('readonly')"
             onkeydown="if(event.key==='Enter')login()">
         <button class="btn-login" type="button" onclick="login()" tabindex="0">ACESSAR</button>
+        <button class="btn-register" type="button" id="btn-bio-login" onclick="loginComBiometria()" style="display:none;">ENTRAR COM DIGITAL</button>
+        <button class="btn-register" type="button" onclick="cadastrarBiometriaLocal()">ATIVAR ACESSO POR DIGITAL</button>
         <p id="auth-msg"></p>
+        <p style="max-width:300px;text-align:center;font-size:11px;color:var(--text-muted);line-height:1.4;">A digital é validada pelo Android neste aparelho. Este modo local é uma conveniência, não substitui autenticação segura com servidor.</p>
     </div>
 
     <!-- SIDEBAR -->
@@ -1674,8 +1677,101 @@ window.selecionarModelo = (id) => {
 };
 
 // ===================== AUTH =====================
+const BIO_CREDENTIAL_KEY = 'jarvis_bio_credential_' + AUTH_USER;
+
+function bytesParaBase64Url(bytes) {
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+}
+function base64UrlParaBytes(value) {
+    const base64 = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4);
+    const bin = atob(base64);
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+function atualizarBotaoBiometria() {
+    const btn = document.getElementById('btn-bio-login');
+    if (btn) btn.style.display = localStorage.getItem(BIO_CREDENTIAL_KEY) ? 'block' : 'none';
+}
+
+window.cadastrarBiometriaLocal = async () => {
+    const user = document.getElementById('username').value.trim();
+    const pass = document.getElementById('password').value.trim();
+    if (user !== AUTH_USER || pass !== AUTH_PASS) {
+        showAlert('Informe seu usuário e senha corretos antes de ativar a digital.');
+        return;
+    }
+    if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+        showAlert('Biometria indisponível. Abra o JARVIS por HTTPS em um navegador compatível.');
+        return;
+    }
+    try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = crypto.getRandomValues(new Uint8Array(16));
+        const credential = await navigator.credentials.create({
+            publicKey: {
+                challenge,
+                rp: { name: 'J.A.R.V.I.S.', id: location.hostname },
+                user: { id: userId, name: AUTH_USER, displayName: 'J.A.R.V.I.S.' },
+                pubKeyCredParams: [
+                    { type: 'public-key', alg: -7 },
+                    { type: 'public-key', alg: -257 }
+                ],
+                authenticatorSelection: {
+                    authenticatorAttachment: 'platform',
+                    residentKey: 'preferred',
+                    userVerification: 'required'
+                },
+                timeout: 60000,
+                attestation: 'none'
+            }
+        });
+        if (!credential) throw new Error('O cadastro biométrico foi cancelado.');
+        localStorage.setItem(BIO_CREDENTIAL_KEY, bytesParaBase64Url(new Uint8Array(credential.rawId)));
+        atualizarBotaoBiometria();
+        document.getElementById('password').value = '';
+        showAlert('Acesso por digital ativado neste aparelho.', '#00C878');
+    } catch (err) {
+        console.warn('Cadastro biométrico local:', err);
+        showAlert(err.name === 'NotAllowedError' ? 'Cadastro cancelado ou não autorizado.' : ('Não foi possível ativar a digital: ' + (err.message || 'erro desconhecido')));
+    }
+};
+
+window.loginComBiometria = async () => {
+    const savedId = localStorage.getItem(BIO_CREDENTIAL_KEY);
+    if (!savedId) {
+        atualizarBotaoBiometria();
+        showAlert('Nenhuma digital cadastrada neste navegador.');
+        return;
+    }
+    if (!window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) {
+        showAlert('Biometria indisponível neste navegador ou endereço.');
+        return;
+    }
+    try {
+        const assertion = await navigator.credentials.get({
+            publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                rpId: location.hostname,
+                allowCredentials: [{ type: 'public-key', id: base64UrlParaBytes(savedId) }],
+                userVerification: 'required',
+                timeout: 60000
+            }
+        });
+        if (!assertion || bytesParaBase64Url(new Uint8Array(assertion.rawId)) !== savedId) {
+            throw new Error('A credencial biométrica não corresponde ao cadastro local.');
+        }
+        localStorage.setItem('currentUser', AUTH_USER);
+        checkAuth();
+    } catch (err) {
+        console.warn('Login biométrico local:', err);
+        showAlert(err.name === 'NotAllowedError' ? 'Autenticação cancelada ou não autorizada.' : ('Não foi possível entrar com digital: ' + (err.message || 'erro desconhecido')));
+    }
+};
+
 function checkAuth() {
     currentUser = localStorage.getItem('currentUser');
+    atualizarBotaoBiometria();
     // Só aceita sessão do usuário configurado no topo do arquivo
     if (currentUser && currentUser === AUTH_USER) {
         document.getElementById('auth-overlay').style.display = 'none';
