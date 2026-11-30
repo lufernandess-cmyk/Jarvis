@@ -2766,15 +2766,23 @@ window.fecharMenu = () => {
     setTimeout(() => document.getElementById('overlay-menu').style.display = 'none', 250);
 };
 (() => {
- let sx=0,sy=0,target=null;
- document.addEventListener('touchstart',e=>{if(e.touches?.length){sx=e.touches[0].clientX;sy=e.touches[0].clientY;target=e.target;}},{passive:true});
- document.addEventListener('touchend',e=>{
-  if(!e.changedTouches?.length||!target)return;
-  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,open=document.getElementById('overlay-menu')?.style.display==='block';
-  const interactive=target.closest?.('input,textarea,select,button,a,[contenteditable="true"]');
-  if(!interactive&&Math.abs(dy)<75){if(!open&&sx<=28&&dx>=75)abrirMenu();else if(open&&sx<=290&&dx<=-75)fecharMenu();}
-  target=null;
+ let sx=0,sy=0,tracking=false;
+ document.addEventListener('touchstart',e=>{
+  if(e.touches?.length!==1)return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=true;
  },{passive:true});
+ document.addEventListener('touchend',e=>{
+  if(!tracking||!e.changedTouches?.length)return;
+  tracking=false;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  const open=document.getElementById('overlay-menu')?.style.display==='block';
+  // O gesto pode começar em qualquer ponto da tela; movimentos verticais são ignorados.
+  if(Math.abs(dy)<75){
+   if(!open&&dx>=75)abrirMenu();
+   else if(open&&dx<=-75)fecharMenu();
+  }
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
 })();
 window.confirmarLimpeza = async () => {
     if (!(await confirmarSenha('Zona de perigo: digite a senha para limpar a conversa.'))) return;
@@ -5384,6 +5392,7 @@ async function prepararMensagensParaAPI(imageBase64 = null, arquivoAtual = null)
 }
 
 function setTypingStatus(txt) { const el=document.getElementById('typing'); if(!el)return; el.style.display='block'; el.innerHTML=`<span class="thinking-copy">${escapeHtml(String(txt||'Analisando sua solicitação'))}</span><span class="thinking-dots"> · · ·</span>`; }
+function ocultarIndicadorPensamento() { const el=document.getElementById('typing'); if(el) el.style.display='none'; }
 
 async function pedirPermissaoNotificacao() {
     if (!('Notification' in window)) return false;
@@ -5607,9 +5616,10 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
                             primeiroToken = true;
                             clearTimeout(timerLongo);
                             clearTimeout(timerMuitoLongo);
+                            const indicador = document.getElementById('typing');
+                            if (indicador) indicador.style.display = 'none';
                         }
                         fullText += delta;
-                        if (displayedText.length === 0) setTypingStatus('Redigindo resposta');
                         garantirBolhaTemp();
                         // Efeito de digitação gradual: revela um caractere por intervalo.
                         if (!typingInterval) {
