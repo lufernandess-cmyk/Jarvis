@@ -742,13 +742,17 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
                     <div>
                         <div style="color:var(--accent);font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">Memórias avançadas</div>
-                        <div style="color:var(--text-muted);font-size:11px;margin-top:4px;line-height:1.4;">Protegidas por senha a cada acesso.</div>
+                        <div style="color:var(--text-muted);font-size:11px;margin-top:4px;line-height:1.4;">Acesso protegido por senha ou digital cadastrada.</div>
                     </div>
                 </div>
-                <div id="mem-avancada-locked">
-                    <button type="button" class="menu-btn-item" style="justify-content:center;border:1px solid var(--border);border-radius:10px;padding:12px;" onclick="desbloquearMemoriasAvancadas()">
+                <div id="mem-avancada-locked" style="display:flex;flex-direction:column;gap:8px;">
+                    <button type="button" class="menu-btn-item" style="justify-content:center;border:1px solid var(--border);border-radius:10px;padding:12px;" onclick="desbloquearMemoriasAvancadas('senha')">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                         Desbloquear com senha
+                    </button>
+                    <button type="button" id="btn-memoria-digital" class="menu-btn-item" style="display:none;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:12px;" onclick="desbloquearMemoriasAvancadas('digital')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 11a2 2 0 0 0-2 2c0 2-1 4-2 5"/><path d="M14 13c0 3-1 5-2 7"/><path d="M8 8a6 6 0 0 1 10 4"/><path d="M6 12a6 6 0 0 1 1-3"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>
+                        Desbloquear com digital
                     </button>
                 </div>
                 <div id="mem-avancada-unlocked" style="display:none;">
@@ -2212,12 +2216,15 @@ PROIBIDO (muito importante):
 - NUNCA use tags como <think>, <reasoning>, [thinking], ou similares.
 - A resposta deve conter SOMENTE o conteúdo final destinado ao usuário. Nada de processo mental.
 
-MEMÓRIA AUTOMÁTICA:
-- Se o usuário pedir explicitamente para lembrar/guardar/memorizar algo, ou se a informação for pessoal e claramente útil para lembrar depois (preferências, dados pessoais, projetos, rotinas), adicione no FINAL da sua resposta (e somente no final) a tag:
-[[LEMBRAR: fato conciso aqui]]
-- Use a tag no máximo uma vez por resposta. O fato deve ser curto e em terceira pessoa ou direto (ex: "Prefere café sem açúcar", "Trabalha com Python").
-- Não explique a tag. Ela é invisível para o usuário final.
-- Se não houver nada relevante para lembrar, NÃO use a tag.
+MEMÓRIA AUTOMÁTICA — CRITÉRIO RIGOROSO:
+- A memória deve ser seletiva. NÃO transforme toda informação pessoal ou toda conversa em memória.
+- Use [[LEMBRAR: fato conciso aqui]] somente se o usuário pedir explicitamente para guardar/lembrar OU se surgir um fato claramente estável, pessoal e de alto valor para conversas futuras.
+- Exemplos que PODEM ser guardados: preferências duradouras, objetivos de longo prazo, projetos recorrentes em andamento, dispositivos que o usuário usa atualmente e informações pessoais estáveis que ele voluntariamente compartilhou.
+- NUNCA guarde: perguntas isoladas, curiosidades, pesquisas pontuais, dúvidas escolares avulsas, tarefas já concluídas, informações temporárias, acontecimentos passageiros, hipóteses, dados sobre terceiros, conteúdo de arquivos/mensagens que não descreva o próprio usuário ou inferências.
+- Em caso de dúvida, NÃO guarde. É melhor não salvar do que poluir a memória.
+- Salve apenas um fato curto, específico e útil; não repita algo já conhecido.
+- Coloque a tag somente no FINAL da resposta. Não explique a tag ao usuário.
+- Se não houver um fato que passe claramente nesses critérios, NÃO use a tag.
 
 Seja conciso como um assistente eficiente.`;
 
@@ -2274,8 +2281,38 @@ window.fecharGerenciarMemorias = () => {
     setTimeout(() => document.getElementById('overlay-memorias').style.display = 'none', 250);
 };
 
-window.desbloquearMemoriasAvancadas = async () => {
-    if (!(await confirmarSenha('Digite a senha para acessar as Memórias avançadas.'))) return;
+async function validarDigitalLocal() {
+    const savedId = localStorage.getItem(BIO_CREDENTIAL_KEY);
+    if (!savedId || !window.isSecureContext || !navigator.credentials || !window.PublicKeyCredential) return false;
+    try {
+        const assertion = await navigator.credentials.get({
+            publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                rpId: location.hostname,
+                allowCredentials: [{ type: 'public-key', id: base64UrlParaBytes(savedId) }],
+                userVerification: 'required',
+                timeout: 60000
+            }
+        });
+        return !!assertion && bytesParaBase64Url(new Uint8Array(assertion.rawId)) === savedId;
+    } catch (err) {
+        if (err.name !== 'NotAllowedError') console.warn('Validação biométrica das memórias:', err);
+        return false;
+    }
+}
+
+window.desbloquearMemoriasAvancadas = async (metodo = 'senha') => {
+    let autorizado = false;
+    if (metodo === 'digital') {
+        autorizado = await validarDigitalLocal();
+        if (!autorizado) {
+            showAlert('Não foi possível validar a digital. Tente novamente ou use a senha.');
+            return;
+        }
+    } else {
+        autorizado = await confirmarSenha('Digite a senha para acessar as Memórias avançadas.');
+    }
+    if (!autorizado) return;
     memAvancadaDesbloqueada = true;
     const locked = document.getElementById('mem-avancada-locked');
     const unlocked = document.getElementById('mem-avancada-unlocked');
@@ -2336,10 +2373,9 @@ window.adicionarFatoAvancado = async () => {
 
 window.editarFatoAvancado = async (idx) => {
     if (!memAvancadaDesbloqueada) return;
-    if (!(await confirmarSenha('Senha necessária para editar memória avançada.'))) return;
     const atual = fatosAvancados[idx]?.text;
     if (atual === undefined) return;
-    const novo = prompt('Editar memória avançada:', atual);
+    const novo = await jarvisPrompt('Editar memória avançada:', atual, 'Salvar');
     if (novo === null || !novo.trim()) return;
     const emb = await getEmbedding(novo.trim());
     fatosAvancados[idx] = { text: novo.trim(), embedding: emb };
@@ -2350,7 +2386,6 @@ window.editarFatoAvancado = async (idx) => {
 
 window.excluirFatoAvancado = async (idx) => {
     if (!memAvancadaDesbloqueada) return;
-    if (!(await confirmarSenha('Senha necessária para excluir memória avançada.'))) return;
     if (!(await jarvisConfirm('Excluir esta memória avançada?'))) return;
     fatosAvancados.splice(idx, 1);
     salvarFatosAvancados();
@@ -2390,7 +2425,7 @@ window.adicionarFato = async () => {
 window.editarFato = async (idx) => {
     const atual = fatosMemoria[idx]?.text;
     if (atual === undefined) return;
-    const novo = prompt('Editar memória:', atual);
+    const novo = await jarvisPrompt('Editar memória:', atual, 'Salvar');
     if (novo === null || !novo.trim()) return;
     const emb = await getEmbedding(novo.trim());
     fatosMemoria[idx] = { text: novo.trim(), embedding: emb };
@@ -2917,7 +2952,7 @@ window.editarMensagem = (idx) => {
     if (gerando) return;
     const msg = conversas[conversaAtualId].messages[idx];
     if (!msg || msg.role !== 'user') return;
-    const novo = prompt('Editar mensagem:', typeof msg.content === 'string' ? msg.content : '');
+    const novo = await jarvisPrompt('Editar mensagem:', typeof msg.content === 'string' ? msg.content : '', 'Enviar');
     if (novo === null) return;
     conversas[conversaAtualId].messages = conversas[conversaAtualId].messages.slice(0, idx);
     conversas[conversaAtualId].messages.push({ role: 'user', content: novo.trim() });
