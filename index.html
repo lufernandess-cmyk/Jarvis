@@ -2958,7 +2958,7 @@ window.copiarMensagem = (idx) => {
     const msg = conversas[conversaAtualId].messages[idx];
     if (msg) navigator.clipboard.writeText(msg.content);
 };
-window.editarMensagem = (idx) => {
+window.editarMensagem = async (idx) => {
     if (gerando) return;
     const msg = conversas[conversaAtualId].messages[idx];
     if (!msg || msg.role !== 'user') return;
