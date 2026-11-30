@@ -770,6 +770,15 @@
         </div>
         <div class="lista-memorias">
             <div class="config-row">
+                <label>Provedor de IA</label>
+                <select id="cfg-provider">
+                    <option value="groq">Groq</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openrouter">OpenRouter</option>
+                </select>
+                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">Escolha o serviço usado para gerar as respostas do JARVIS.</p>
+            </div>
+            <div class="config-row">
                 <label>Chave da API Groq (principal)</label>
                 <input type="text" id="cfg-api-key" name="jarvis-gsk-1" placeholder="gsk_..."
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
@@ -787,16 +796,22 @@
                 </p>
             </div>
             <div class="config-row">
-                <label>Modelo padrão</label>
-                <select id="cfg-model">
-                    <option value="openai/gpt-oss-120b">GPT-OSS 120B (recomendado + busca web)</option>
-                    <option value="openai/gpt-oss-20b">GPT-OSS 20B (rápido + busca web)</option>
-                    <option value="groq/compound">Groq Compound (ferramentas nativas)</option>
-                    <option value="groq/compound-mini">Groq Compound Mini (mais rápido)</option>
-                    <option value="qwen/qwen3.6-27b">Qwen 3.6 27B (visão — usado automaticamente com imagens)</option>
-                </select>
+                <label>Chave da API Gemini</label>
+                <input type="text" id="cfg-gemini-key" name="jarvis-gemini-key" placeholder="Chave Gemini"
+                    autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
+                    spellcheck="false" style="-webkit-text-security:disc;text-security:disc;">
+            </div>
+            <div class="config-row">
+                <label>Chave da API OpenRouter</label>
+                <input type="text" id="cfg-openrouter-key" name="jarvis-openrouter-key" placeholder="Chave OpenRouter"
+                    autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
+                    spellcheck="false" style="-webkit-text-security:disc;text-security:disc;">
+            </div>
+            <div class="config-row">
+                <label>Modelo padrão (ID do modelo)</label>
+                <input type="text" id="cfg-model" placeholder="Ex.: gemini-2.5-flash" autocomplete="off" spellcheck="false">
                 <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
-                    Llama 3.3 70B, Llama 3.1 8B e Qwen3 32B foram removidos: a Groq os descontinuou (desligamento em 16/08/2026 e 17/07/2026). Os modelos acima são os que sua conta realmente tem acesso hoje.
+                    Informe o ID exato aceito pelo provedor. Sugestões: Groq — openai/gpt-oss-120b; Gemini — gemini-2.5-flash; OpenRouter — openrouter/free. Modelos e disponibilidade podem mudar.
                 </p>
             </div>
             <div class="config-row">
@@ -1105,11 +1120,13 @@ async function garantirEmbeddingsFatos() {
 
 // ===================== STATE =====================
 const MODELOS = [
-    { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', short: 'GPT-OSS 120B' },
-    { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B', short: 'GPT-OSS 20B' },
-    { id: 'groq/compound', label: 'Groq Compound', short: 'Compound' },
-    { id: 'groq/compound-mini', label: 'Groq Compound Mini', short: 'Compound Mini' },
-    { id: 'qwen/qwen3.6-27b', label: 'Qwen 3.6 27B (visão)', short: 'Qwen 27B' }
+    { provider: 'groq', id: 'openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B', short: 'GPT-OSS 120B' },
+    { provider: 'groq', id: 'openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B', short: 'GPT-OSS 20B' },
+    { provider: 'groq', id: 'groq/compound', label: 'Groq · Compound', short: 'Compound' },
+    { provider: 'groq', id: 'groq/compound-mini', label: 'Groq · Compound Mini', short: 'Compound Mini' },
+    { provider: 'groq', id: 'qwen/qwen3.8-27b', label: 'Groq · Qwen 3.8 27B', short: 'Qwen 3.8' },
+    { provider: 'gemini', id: 'gemini-2.5-flash', label: 'Gemini · 2.5 Flash', short: 'Gemini Flash' },
+    { provider: 'openrouter', id: 'openrouter/free', label: 'OpenRouter · Free Router', short: 'OpenRouter Free' }
 ];
 
 // Arquivo SEMPRE completo na API (para devolver código inteiro corrigido/editado)
@@ -1151,8 +1168,27 @@ let vozPitch = 0.75;
 let vozRate = 1.05;
 let apiKey = '';
 let apiKey2 = '';
+let geminiApiKey = '';
+let openRouterApiKey = '';
+let apiProvider = 'groq';
 let apiKeyIndex = 0; // 0 = principal, 1 = reserva
 let modeloPadrao = 'openai/gpt-oss-120b';
+
+function obterConfigProvedor() {
+    const provider = ['groq', 'gemini', 'openrouter'].includes(apiProvider) ? apiProvider : 'groq';
+    const key = provider === 'groq' ? chaveAtual() : (provider === 'gemini' ? geminiApiKey : openRouterApiKey);
+    const endpoints = {
+        groq: 'https://api.groq.com/openai/v1/chat/completions',
+        gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+        openrouter: 'https://openrouter.ai/api/v1/chat/completions'
+    };
+    const headers = { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' };
+    if (provider === 'openrouter') {
+        headers['HTTP-Referer'] = location.origin;
+        headers['X-OpenRouter-Title'] = 'J.A.R.V.I.S.';
+    }
+    return { provider, key, endpoint: endpoints[provider], headers };
+}
 
 function chavesDisponiveis() {
     return [apiKey, apiKey2].filter(k => k && k.trim());
@@ -1176,7 +1212,7 @@ function rotacionarChave(motivo = '') {
 }
 
 function atualizarStatusBar() {
-    const keys = chavesDisponiveis();
+    const keys = apiProvider === 'groq' ? chavesDisponiveis() : (apiProvider === 'gemini' ? (geminiApiKey ? [geminiApiKey] : []) : (openRouterApiKey ? [openRouterApiKey] : []));
     const keyEl = document.getElementById('status-key');
     const keyTxt = document.getElementById('status-key-text');
     const perfilTxt = document.getElementById('status-perfil-text');
@@ -1186,7 +1222,7 @@ function atualizarStatusBar() {
             if (keyEl) { keyEl.classList.remove('on'); keyEl.classList.add('warn'); }
         } else {
             const n = (apiKeyIndex % keys.length) + 1;
-            keyTxt.textContent = keys.length > 1 ? `API K${n}/${keys.length}` : `API K${n}`;
+            keyTxt.textContent = `${apiProvider.toUpperCase()}${keys.length > 1 ? ` K${n}/${keys.length}` : ' API'}`;
             if (keyEl) { keyEl.classList.add('on'); keyEl.classList.remove('warn'); }
         }
     }
@@ -1599,7 +1635,7 @@ window.instalarAppIOS = () => {
 };
 
 function labelModelo(id) {
-    const m = MODELOS.find(x => x.id === id);
+    const m = MODELOS.find(x => x.provider === apiProvider && x.id === id);
     return m ? m.short : (id || 'Modelo');
 }
 
@@ -1608,14 +1644,12 @@ function atualizarUIModelo() {
     if (label) label.textContent = labelModelo(modeloPadrao);
     const menu = document.getElementById('modelo-menu');
     if (menu) {
-        menu.innerHTML = MODELOS.map(m =>
+        menu.innerHTML = MODELOS.filter(m => m.provider === apiProvider).map(m =>
             `<button type="button" class="modelo-item${m.id === modeloPadrao ? ' active' : ''}" onclick="selecionarModelo('${m.id}')">${escapeHtml(m.label)}</button>`
         ).join('');
     }
     const cfg = document.getElementById('cfg-model');
-    if (cfg && [...cfg.options].some(o => o.value === modeloPadrao)) {
-        cfg.value = modeloPadrao;
-    }
+    if (cfg) cfg.value = modeloPadrao;
 }
 
 window.toggleModeloMenu = (ev) => {
@@ -1680,6 +1714,10 @@ function showAlert(msg, color = '#FF4444') {
 function carregarTudo() {
     apiKey = localStorage.getItem('jarvis_apikey_' + currentUser) || localStorage.getItem('jarvis_apikey') || '';
     apiKey2 = localStorage.getItem('jarvis_apikey2_' + currentUser) || '';
+    geminiApiKey = localStorage.getItem('jarvis_gemini_key_' + currentUser) || '';
+    openRouterApiKey = localStorage.getItem('jarvis_openrouter_key_' + currentUser) || '';
+    apiProvider = localStorage.getItem('jarvis_provider_' + currentUser) || 'groq';
+    if (!['groq', 'gemini', 'openrouter'].includes(apiProvider)) apiProvider = 'groq';
     apiKeyIndex = parseInt(localStorage.getItem('jarvis_apikey_idx_' + currentUser) || '0', 10) || 0;
     modeloPadrao = localStorage.getItem('jarvis_model_' + currentUser) || 'openai/gpt-oss-120b';
     usarWebSearch = localStorage.getItem('jarvis_websearch_' + currentUser) !== 'false';
@@ -1731,6 +1769,9 @@ function carregarTudo() {
     document.getElementById('cfg-api-key').value = apiKey;
     const k2el = document.getElementById('cfg-api-key-2');
     if (k2el) k2el.value = apiKey2;
+    document.getElementById('cfg-gemini-key').value = geminiApiKey;
+    document.getElementById('cfg-openrouter-key').value = openRouterApiKey;
+    document.getElementById('cfg-provider').value = apiProvider;
     document.getElementById('cfg-model').value = modeloPadrao;
     document.getElementById('cfg-websearch').value = String(usarWebSearch);
     document.getElementById('cfg-confirm-mem').value = String(confirmarMemoria);
@@ -1874,8 +1915,9 @@ function renderChatList() {
 /** Resume a conversa atual via API e opcionalmente compacta o histórico */
 window.resumirConversa = async () => {
     if (gerando) return;
-    if (!chavesDisponiveis().length) {
-        jarvisAlert('Configure sua chave da API Groq em Configurações.');
+    const configApi = obterConfigProvedor();
+    if (!configApi.key) {
+        jarvisAlert(`Configure sua chave da API ${apiProvider.toUpperCase()} em Configurações.`);
         return;
     }
     const conv = conversas[conversaAtualId];
@@ -1904,7 +1946,7 @@ window.resumirConversa = async () => {
     }).join('\n\n');
 
     const body = {
-        model: modeloPadrao.includes('qwen') ? 'openai/gpt-oss-20b' : (modeloPadrao.includes('compound') ? 'openai/gpt-oss-20b' : modeloPadrao),
+        model: modeloPadrao.includes('compound') ? 'openai/gpt-oss-20b' : modeloPadrao,
         messages: [
             {
                 role: 'system',
@@ -1922,16 +1964,15 @@ window.resumirConversa = async () => {
 
     abortController = new AbortController();
     try {
-        const maxTentativas = Math.min(2, chavesDisponiveis().length);
+        const maxTentativas = apiProvider === 'groq' ? Math.min(2, chavesDisponiveis().length) : 1;
         let resp = null;
         let lastErr = '';
         for (let t = 0; t < maxTentativas; t++) {
-            resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            const key = apiProvider === 'groq' ? chaveAtual() : configApi.key;
+            const headers = { ...configApi.headers, 'Authorization': 'Bearer ' + key };
+            resp = await fetch(configApi.endpoint, {
                 method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + chaveAtual(),
-                    'Content-Type': 'application/json'
-                },
+                headers,
                 body: JSON.stringify(body),
                 signal: abortController.signal
             });
@@ -2221,6 +2262,9 @@ window.abrirConfig = () => {
     document.getElementById('cfg-api-key').value = apiKey;
     const k2 = document.getElementById('cfg-api-key-2');
     if (k2) k2.value = apiKey2;
+    document.getElementById('cfg-gemini-key').value = geminiApiKey;
+    document.getElementById('cfg-openrouter-key').value = openRouterApiKey;
+    document.getElementById('cfg-provider').value = apiProvider;
     document.getElementById('cfg-model').value = modeloPadrao;
     document.getElementById('cfg-websearch').value = String(usarWebSearch);
     document.getElementById('cfg-confirm-mem').value = String(confirmarMemoria);
@@ -2256,6 +2300,9 @@ function salvarConfigSilencioso() {
     if (!currentUser) return;
     apiKey = document.getElementById('cfg-api-key')?.value.trim() || '';
     apiKey2 = (document.getElementById('cfg-api-key-2')?.value || '').trim();
+    geminiApiKey = document.getElementById('cfg-gemini-key')?.value.trim() || '';
+    openRouterApiKey = document.getElementById('cfg-openrouter-key')?.value.trim() || '';
+    apiProvider = document.getElementById('cfg-provider')?.value || 'groq';
     const cfgModel = document.getElementById('cfg-model');
     if (cfgModel) modeloPadrao = cfgModel.value;
     atualizarUIModelo();
@@ -2281,6 +2328,9 @@ function salvarConfigSilencioso() {
     if (cfgRate) vozRate = parseFloat(cfgRate.value);
     localStorage.setItem('jarvis_apikey_' + currentUser, apiKey);
     localStorage.setItem('jarvis_apikey2_' + currentUser, apiKey2);
+    localStorage.setItem('jarvis_gemini_key_' + currentUser, geminiApiKey);
+    localStorage.setItem('jarvis_openrouter_key_' + currentUser, openRouterApiKey);
+    localStorage.setItem('jarvis_provider_' + currentUser, apiProvider);
     localStorage.setItem('jarvis_apikey_idx_' + currentUser, String(apiKeyIndex));
     localStorage.setItem('jarvis_model_' + currentUser, modeloPadrao);
     localStorage.setItem('jarvis_websearch_' + currentUser, String(usarWebSearch));
@@ -2309,7 +2359,7 @@ function agendarSalvarConfig() {
 
 function ligarAutoSaveConfig() {
     const ids = [
-        'cfg-api-key', 'cfg-api-key-2', 'cfg-model', 'cfg-perfil', 'cfg-hud', 'cfg-sfx', 'cfg-notif', 'cfg-ocr',
+        'cfg-api-key', 'cfg-api-key-2', 'cfg-gemini-key', 'cfg-openrouter-key', 'cfg-provider', 'cfg-model', 'cfg-perfil', 'cfg-hud', 'cfg-sfx', 'cfg-notif',
         'cfg-websearch', 'cfg-confirm-mem', 'cfg-max-hist', 'cfg-voice', 'cfg-pitch', 'cfg-rate',
         'cfg-voice-lock'
     ];
@@ -2321,6 +2371,19 @@ function ligarAutoSaveConfig() {
         el.addEventListener(ev, agendarSalvarConfig);
         if (el.tagName !== 'SELECT') el.addEventListener('change', agendarSalvarConfig);
     });
+    const providerSelect = document.getElementById('cfg-provider');
+    if (providerSelect && providerSelect.dataset.providerChange !== '1') {
+        providerSelect.dataset.providerChange = '1';
+        providerSelect.addEventListener('change', () => {
+            const defaults = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-2.5-flash', openrouter: 'openrouter/free' };
+            apiProvider = providerSelect.value;
+            modeloPadrao = defaults[apiProvider] || defaults.groq;
+            const modelInput = document.getElementById('cfg-model');
+            if (modelInput) modelInput.value = modeloPadrao;
+            atualizarUIModelo();
+            agendarSalvarConfig();
+        });
+    }
 }
 window.salvarConfig = salvarConfigSilencioso;
 
@@ -5020,8 +5083,9 @@ async function notificarRespostaPronta(texto) {
 }
 
 async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
-    if (!chavesDisponiveis().length) {
-        jarvisAlert('Configure sua chave da API Groq em Configuracoes (menu).');
+    const configApi = obterConfigProvedor();
+    if (!configApi.key) {
+        jarvisAlert(`Configure sua chave da API ${apiProvider.toUpperCase()} nas Configurações.`);
         return;
     }
     gerando = true;
@@ -5041,11 +5105,13 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
 
     let model = modeloPadrao;
     const lastUserMsg = [...msgs].reverse().find(m => m.role === 'user');
-    if (imageBase64 || lastUserMsg?.image) model = 'qwen/qwen3.6-27b';
+    if ((imageBase64 || lastUserMsg?.image) && apiProvider === 'groq' && !/vision|qwen/i.test(model)) {
+        throw new Error('Para analisar imagens na Groq, selecione um modelo com suporte a visão.');
+    }
 
     // tools: browser_search só em modelos gpt-oss (server-side)
     const tools = [];
-    if (usarWebSearch && (model.includes('gpt-oss') || model.includes('compound'))) {
+    if (apiProvider === 'groq' && usarWebSearch && (model.includes('gpt-oss') || model.includes('compound'))) {
         tools.push({ type: 'browser_search' });
         setTypingStatus('Consultando informações');
     } else {
@@ -5106,18 +5172,16 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         if (tools.length) body.tools = tools;
 
         // Tenta até 2 chaves (principal + reserva) em caso de rate limit
-        const maxTentativas = Math.min(2, chavesDisponiveis().length);
+        const maxTentativas = apiProvider === 'groq' ? Math.min(2, chavesDisponiveis().length) : 1;
         let resp = null;
         let lastErrMsg = '';
 
         for (let tentativa = 0; tentativa < maxTentativas; tentativa++) {
-            const key = chaveAtual();
-            resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            const key = apiProvider === 'groq' ? chaveAtual() : configApi.key;
+            const headers = { ...configApi.headers, 'Authorization': 'Bearer ' + key };
+            resp = await fetch(configApi.endpoint, {
                 method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + key,
-                    'Content-Type': 'application/json'
-                },
+                headers,
                 body: JSON.stringify(body),
                 signal: abortController.signal
             });
