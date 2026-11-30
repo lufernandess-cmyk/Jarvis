@@ -1,5 +1,5 @@
 /* Service Worker — J.A.R.V.I.S. PWA */
-const CACHE = 'jarvis-v4';
+const CACHE = 'jarvis-v5';
 const ASSETS = [
   './',
   './index.html',
