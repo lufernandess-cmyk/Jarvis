@@ -430,9 +430,8 @@
         }
         .btn-send-pill { background: #1a3673; color: #fff; }
         .btn-stop-pill { background: var(--danger); color: #fff; display: none; }
-        .agent-mode-btn{border:1px solid var(--border);background:var(--bg3);color:var(--text-muted);border-radius:8px;padding:6px 9px;font-size:11px;cursor:pointer}.agent-mode-btn.active{color:var(--accent);border-color:var(--accent)}
         .agent-step{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;margin:5px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg3)}.agent-step-mark{flex:0 0 17px;width:17px;height:17px;border:1px solid var(--accent);border-radius:4px;color:var(--accent);font-size:11px;line-height:15px;text-align:center}.agent-step.done .agent-step-mark{background:var(--accent);color:var(--bg)}.agent-step.done .agent-step-text{opacity:.7;text-decoration:line-through}
-        .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tool-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}.tool-card h3{font-size:13px;color:var(--accent);margin-bottom:9px}.tool-card input,.tool-card select,.tool-card textarea{width:100%;min-width:0;padding:9px;margin:4px 0;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font-size:16px}.tool-action{width:100%;padding:9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--accent);margin-top:6px}.tool-result{font-size:12px;color:var(--text);overflow-wrap:anywhere;margin-top:7px;min-height:18px}.tool-full{grid-column:1/-1}#qr-canvas{display:block;max-width:100%;margin:10px auto;background:white;border-radius:8px}.thinking-copy{font-size:12px;color:var(--text-muted);letter-spacing:.2px}
+.thinking-copy{font-size:12px;color:var(--text-muted);letter-spacing:.2px}
         .mic-recording { color: var(--danger) !important; animation: pulse 1s infinite; }
         @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
 
@@ -715,8 +714,6 @@
         <div class="chat-list" id="chat-list"></div>
         <div class="menu-section-label">Geral</div>
         <button class="menu-btn-item" onclick="resumirConversa()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg> Resumir conversa</button>
-        <button class="menu-btn-item" onclick="abrirFerramentasLocais()">⌘ Ferramentas locais</button>
-        <button class="menu-btn-item" id="btn-agent-mode" onclick="toggleModoAgente()">☑ Modo Agente: DESLIGADO</button>
         <button class="menu-btn-item" id="btn-toggle-voz" onclick="toggleVoz()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Voz: LIGADA</button>
         <button class="menu-btn-item" onclick="toggleTheme()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Tema</button>
         <button class="menu-btn-item" onclick="abrirGerenciarMemorias()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2a4.5 4.5 0 0 0-4.4 5.3A4 4 0 0 0 7 15v3a1 1 0 0 0 1 1h1"/><path d="M14.5 2a4.5 4.5 0 0 1 4.4 5.3A4 4 0 0 1 17 15v3a1 1 0 0 1-1 1h-1"/><path d="M8 20h8"/><path d="M9 17h6"/><path d="M12 2v4"/></svg> Memórias</button>
@@ -818,15 +815,7 @@
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
                     spellcheck="false" style="-webkit-text-security:disc;text-security:disc;">
             </div>
-            <div class="config-row">
-                <label>Modelo padrão (ID do modelo)</label>
-                <input type="text" id="cfg-model" placeholder="Ex.: gemini-2.5-flash" autocomplete="off" spellcheck="false">
-                <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
-                    Informe o ID exato aceito pelo provedor. Sugestões: Groq — openai/gpt-oss-120b; Gemini — gemini-4-hydrogen; OpenRouter — openrouter/free. Modelos e disponibilidade podem mudar.
-                </p>
-            </div>
-            <div class="config-row"><label>Testar chave e modelo da API</label><button type="button" class="tool-action" id="btn-test-api" onclick="testarChaveAPI()">Testar conexão com a API</button><div id="api-test-status" class="tool-result" aria-live="polite">Ainda não testada.</div></div>
-            <div class="config-row"><label>Modo Agente</label><select id="cfg-agent-mode"><option value="false">Desligado</option><option value="true">Ligado</option></select><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Organiza tarefas em etapas e exibe uma lista visual de progresso nas respostas.</p></div>
+<div class="config-row"><label>Diagnóstico das APIs</label><button type="button" class="tool-action" id="btn-test-api" onclick="testarChaveAPI()">Testar as 3 APIs</button><div id="api-test-status" class="tool-result" aria-live="polite"><div id="api-status-groq">Groq: ainda não testada.</div><div id="api-status-gemini">Gemini: ainda não testada.</div><div id="api-status-openrouter">OpenRouter: ainda não testada.</div></div></div>
             <div class="config-row">
                 <label>Perfil do sistema</label>
                 <select id="cfg-perfil">
@@ -918,7 +907,7 @@
                     <option value="1.3">Rapida</option>
                 </select>
             </div>
-            <div class="config-row"><label>Gatilho de voz</label><input type="text" id="cfg-wake-phrase" value="Jarvis" maxlength="32" placeholder="Ex.: Jarvis" autocomplete="off" spellcheck="false"><button type="button" class="tool-action" id="btn-wake-toggle" onclick="toggleGatilhoVoz()">Iniciar escuta do gatilho</button><div id="wake-status" class="tool-result" aria-live="polite">Escuta desligada.</div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Usa reconhecimento de voz do navegador. A escuta contínua pode ser interrompida pelo Android; com bloqueio de voz ativo, o gatilho não envia comandos sem validação.</p></div>
+            <div class="config-row"><label>Palavra de ativação</label><input type="text" id="cfg-wake-phrase" value="Jarvis" maxlength="32" placeholder="Ex.: Jarvis" autocomplete="off" spellcheck="false"><div id="wake-status" class="tool-result" aria-live="polite">Ativação automática ao abrir o app.</div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">O J.A.R.V.I.S. mantém o reconhecimento ativo enquanto estiver aberto em primeiro plano. O navegador precisa ter permissão de microfone; o sistema pode interromper a escuta temporariamente.</p></div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Usa reconhecimento de voz do navegador. A escuta contínua pode ser interrompida pelo Android; com bloqueio de voz ativo, o gatilho não envia comandos sem validação.</p></div>
             <div class="config-row" id="cfg-voice-bio-row">
                 <label>Cadastro da sua voz (biometria)</label>
                 <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;line-height:1.4;">
@@ -959,15 +948,6 @@
         </div>
     </div>
 
-    <!-- FERRAMENTAS LOCAIS -->
-    <div class="overlay-panel" id="overlay-tools" onclick="fecharFerramentasLocais()"></div><div class="painel" id="painel-tools"><div class="painel-header"><span class="painel-titulo">FERRAMENTAS LOCAIS</span><button class="painel-fechar" onclick="fecharFerramentasLocais()">×</button></div><div class="lista-memorias"><div class="tool-grid">
-    <section class="tool-card"><h3>Calculadora</h3><input id="tool-calc-input" type="text" inputmode="decimal" placeholder="Ex.: (12 + 8) * 3"><button class="tool-action" onclick="calcularLocal()">Calcular</button><div id="tool-calc-result" class="tool-result"></div></section>
-    <section class="tool-card"><h3>Data e hora</h3><div id="tool-clock" class="tool-result" style="font-size:18px;font-weight:600"></div><div id="tool-date" class="tool-result"></div><button class="tool-action" onclick="atualizarRelogioLocal()">Atualizar</button></section>
-    <section class="tool-card tool-full"><h3>Área de transferência</h3><button class="tool-action" onclick="lerAreaTransferencia()">Ler texto copiado</button><textarea id="tool-clipboard" rows="3" placeholder="O conteúdo copiado aparecerá aqui"></textarea><div id="tool-clipboard-status" class="tool-result"></div></section>
-    <section class="tool-card tool-full"><h3>Gerar QR Code</h3><input id="tool-qr-text" type="text" placeholder="Texto ou endereço para o QR Code"><button class="tool-action" onclick="gerarQrLocal()">Gerar QR Code</button><canvas id="qr-canvas" width="240" height="240" style="display:none"></canvas><a id="qr-download" download="jarvis-qrcode.png" style="display:none;color:var(--accent);font-size:12px">Baixar QR Code</a><div id="tool-qr-status" class="tool-result"></div></section>
-    <section class="tool-card tool-full"><h3>Conversor de unidades</h3><select id="unit-category" onchange="atualizarUnidades()"><option value="length">Comprimento</option><option value="mass">Massa</option><option value="volume">Volume</option><option value="temperature">Temperatura</option><option value="time">Tempo</option><option value="data">Dados digitais</option></select><input id="unit-value" type="number" inputmode="decimal" value="1" oninput="converterUnidadeLocal()"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="unit-from" onchange="converterUnidadeLocal()"></select><select id="unit-to" onchange="converterUnidadeLocal()"></select></div><div id="unit-result" class="tool-result"></div></section>
-    </div></div></div>
-
     <!-- APP -->
     <div id="app-container">
         <div class="header">
@@ -1005,8 +985,7 @@
                     </button>
                     <button class="btn-stop-pill" id="btn-stop" onclick="pararGeracao()"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
                 </div>
-                <div class="composer-model"><button type="button" class="agent-mode-btn" id="composer-agent-toggle" onclick="toggleModoAgente()" aria-pressed="false">AGENTE OFF</button>
-                    <button type="button" class="btn-modelo" id="btn-modelo" onclick="toggleModeloMenu(event)">
+                <div class="composer-model"><button type="button" class="btn-modelo" id="btn-modelo" onclick="toggleModeloMenu(event)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/><circle cx="12" cy="12" r="2"/></svg>
                         <span class="modelo-nome" id="modelo-label">Modelo</span>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1145,10 +1124,9 @@ async function garantirEmbeddingsFatos() {
 const MODELOS = [
     { provider: 'groq', id: 'openai/gpt-oss-120b', label: 'Groq · GPT-OSS 120B', short: 'GPT-OSS 120B' },
     { provider: 'groq', id: 'openai/gpt-oss-20b', label: 'Groq · GPT-OSS 20B', short: 'GPT-OSS 20B' },
-    { provider: 'groq', id: 'groq/compound', label: 'Groq · Compound', short: 'Compound' },
-    { provider: 'groq', id: 'groq/compound-mini', label: 'Groq · Compound Mini', short: 'Compound Mini' },
     { provider: 'groq', id: 'qwen/qwen3.8-27b', label: 'Groq · Qwen 3.8 27B', short: 'Qwen 3.8' },
-    { provider: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini · 4 Hydrogen', short: 'Gemini 4' },
+    { provider: 'gemini', id: 'gemini-3.8-flash', label: 'Gemini · 3.8 Flash', short: '3.8 Flash' },
+    { provider: 'gemini', id: 'gemini-3.5-flash-lite', label: 'Gemini · 3.5 Flash-Lite', short: '3.5 Flash-Lite' },
     { provider: 'openrouter', id: 'openrouter/free', label: 'OpenRouter · Free Router', short: 'OpenRouter Free' }
 ];
 
@@ -1350,7 +1328,6 @@ let hudAtivado = true;
 let sfxAtivado = true;
 let notifAtivado = true;
 let ocrAtivado = true;
-let modoAgenteAtivado = false;
 let fraseGatilhoVoz = 'Jarvis';
 let wakeRecognition = null;
 let wakeRecognitionAtivo = false;
@@ -1741,11 +1718,42 @@ window.instalarAppIOS = () => {
     jarvisAlert('No iPhone/iPad:\n1. Toque em Compartilhar (□↑)\n2. "Adicionar à Tela de Início"\n3. Confirme\n\nO app abrirá sem a barra do Safari.');
 };
 
-window.testarChaveAPI=async()=>{const status=document.getElementById('api-test-status'),btn=document.getElementById('btn-test-api');if(btn){btn.disabled=true;btn.textContent='Testando…';}if(status)status.textContent='Verificando chave, modelo e conexão…';try{salvarConfigSilencioso();const cfg=obterConfigProvedor();if(!cfg.key)throw new Error('Nenhuma chave configurada para '+apiProvider.toUpperCase()+'.');const response=await fetch(cfg.endpoint,{method:'POST',headers:cfg.headers,body:JSON.stringify({model:modeloPadrao,messages:[{role:'user',content:'Responda apenas: OK'}],max_tokens:8,stream:false,temperature:0})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error?.message||`HTTP ${response.status}`);if(!data.choices?.length&&!data.candidates?.length)throw new Error('A API respondeu, mas não retornou resposta compatível.');if(status)status.textContent=`Conexão OK · ${apiProvider.toUpperCase()} · ${modeloPadrao}`;tocarSom('recv');}catch(err){if(status)status.textContent='Falha: '+(err.message||'não foi possível testar');console.warn('Teste de API:',err);}finally{if(btn){btn.disabled=false;btn.textContent='Testar conexão com a API';}}};
+window.testarChaveAPI = async () => {
+ const btn=document.getElementById('btn-test-api');
+ const providers=[
+  {id:'groq',label:'Groq',endpoint:'https://api.groq.com/openai/v1/chat/completions'},
+  {id:'gemini',label:'Gemini',endpoint:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'},
+  {id:'openrouter',label:'OpenRouter',endpoint:'https://openrouter.ai/api/v1/chat/completions'}
+ ];
+ if(btn){btn.disabled=true;btn.textContent='Testando as 3 APIs…';}
+ salvarConfigSilencioso();
+ const testar=async p=>{
+  const out=document.getElementById('api-status-'+p.id),model=MODELOS.find(m=>m.provider===p.id)?.id;
+  const keys=p.id==='groq'?chavesDisponiveis():p.id==='gemini'?[geminiApiKey].filter(Boolean):[openRouterApiKey].filter(Boolean);
+  if(out)out.textContent=p.label+': verificando…';
+  if(!keys.length){if(out)out.textContent=p.label+': sem chave cadastrada.';return;}
+  if(!model){if(out)out.textContent=p.label+': nenhum modelo de teste disponível.';return;}
+  let last='não foi possível conectar';
+  for(let i=0;i<keys.length;i++){
+   const headers={Authorization:'Bearer '+keys[i],'Content-Type':'application/json'};
+   if(p.id==='openrouter'){headers['HTTP-Referer']=location.origin;headers['X-OpenRouter-Title']='J.A.R.V.I.S.';}
+   try{
+    const res=await fetch(p.endpoint,{method:'POST',headers,body:JSON.stringify({model,messages:[{role:'user',content:'Responda apenas: OK'}],max_tokens:8,stream:false,temperature:0})});
+    const data=await res.json().catch(()=>({}));
+    if(res.ok&&(data.choices?.length||data.candidates?.length)){if(out)out.textContent=p.label+': conectada · '+model;return;}
+    last=data.error?.message||('HTTP '+res.status);
+    if(p.id!=='groq'||i===keys.length-1||!isRateLimitError(res.status,last))break;
+   }catch(e){last=e?.message||'erro de rede/CORS';break;}
+  }
+  if(out)out.textContent=p.label+': falha · '+String(last).slice(0,140);
+ };
+ try{await Promise.all(providers.map(testar));tocarSom('recv');}
+ finally{if(btn){btn.disabled=false;btn.textContent='Testar as 3 APIs';}}
+};
 
 function labelModelo(id) {
     const m = MODELOS.find(x => x.provider === apiProvider && x.id === id);
-    return m ? m.short : (id || 'Modelo');
+    return m ? m.short : (MODELOS.find(x => x.provider === apiProvider)?.short || 'Modelo');
 }
 
 function atualizarUIModelo() {
@@ -1757,7 +1765,6 @@ function atualizarUIModelo() {
             `<button type="button" class="modelo-item${m.id === modeloPadrao ? ' active' : ''}" onclick="selecionarModelo('${m.id}')">${escapeHtml(m.label)}</button>`
         ).join('');
     }
-    const cfg = document.getElementById('cfg-model');
     if (cfg) cfg.value = modeloPadrao;
 }
 
@@ -1770,9 +1777,6 @@ window.toggleModeloMenu = (ev) => {
     btn.classList.toggle('open', open);
     if (open) atualizarUIModelo();
 };
-
-window.atualizarUIModoAgente=()=>{const on=!!modoAgenteAtivado,menuBtn=document.getElementById('btn-agent-mode'),composerBtn=document.getElementById('composer-agent-toggle'),cfg=document.getElementById('cfg-agent-mode');if(menuBtn)menuBtn.textContent='☑ Modo Agente: '+(on?'LIGADO':'DESLIGADO');if(composerBtn){composerBtn.textContent=on?'AGENTE ON':'AGENTE OFF';composerBtn.classList.toggle('active',on);composerBtn.setAttribute('aria-pressed',String(on));}if(cfg)cfg.value=String(on);};
-window.toggleModoAgente=()=>{modoAgenteAtivado=!modoAgenteAtivado;if(currentUser)localStorage.setItem('jarvis_agent_mode_'+currentUser,String(modoAgenteAtivado));atualizarUIModoAgente();mostrarToastStatus('Modo Agente '+(modoAgenteAtivado?'ativado':'desativado'));};
 
 window.selecionarModelo = (id) => {
     if (!id) return;
@@ -1920,6 +1924,8 @@ function carregarTudo() {
     if (!['groq', 'gemini', 'openrouter'].includes(apiProvider)) apiProvider = 'groq';
     apiKeyIndex = parseInt(localStorage.getItem('jarvis_apikey_idx_' + currentUser) || '0', 10) || 0;
     modeloPadrao = localStorage.getItem('jarvis_model_' + currentUser) || 'openai/gpt-oss-120b';
+    if (!MODELOS.some(m => m.provider === apiProvider && m.id === modeloPadrao)) modeloPadrao = MODELOS.find(m => m.provider === apiProvider)?.id || MODELOS[0].id;
+    localStorage.setItem('jarvis_model_' + currentUser, modeloPadrao);
     usarWebSearch = localStorage.getItem('jarvis_websearch_' + currentUser) !== 'false';
     confirmarMemoria = localStorage.getItem('jarvis_confirm_mem_' + currentUser) === 'true';
     maxHist = parseInt(localStorage.getItem('jarvis_max_hist_' + currentUser) || String(DEFAULT_MAX_HIST), 10) || DEFAULT_MAX_HIST;
@@ -1929,7 +1935,6 @@ function carregarTudo() {
     sfxAtivado = localStorage.getItem('jarvis_sfx_' + currentUser) !== 'false';
     notifAtivado = localStorage.getItem('jarvis_notif_' + currentUser) !== 'false';
     ocrAtivado = localStorage.getItem('jarvis_ocr_' + currentUser) !== 'false';
-    modoAgenteAtivado = localStorage.getItem('jarvis_agent_mode_' + currentUser) === 'true';
     fraseGatilhoVoz = localStorage.getItem('jarvis_wake_phrase_' + currentUser) || 'Jarvis';
     carregarPerfilVoz();
     vozAtivada = localStorage.getItem('jarvis_voz') !== 'false';
@@ -1974,7 +1979,6 @@ function carregarTudo() {
     document.getElementById('cfg-gemini-key').value = geminiApiKey;
     document.getElementById('cfg-openrouter-key').value = openRouterApiKey;
     document.getElementById('cfg-provider').value = apiProvider;
-    document.getElementById('cfg-model').value = modeloPadrao;
     document.getElementById('cfg-websearch').value = String(usarWebSearch);
     document.getElementById('cfg-confirm-mem').value = String(confirmarMemoria);
     document.getElementById('cfg-max-hist').value = String(maxHist);
@@ -1986,14 +1990,13 @@ function carregarTudo() {
     if (cfgSfx) cfgSfx.value = String(sfxAtivado);
     const cfgNotif = document.getElementById('cfg-notif');
     if (cfgNotif) cfgNotif.value = String(notifAtivado);
-    const cfgAgent = document.getElementById('cfg-agent-mode'); if (cfgAgent) cfgAgent.value = String(modoAgenteAtivado);
     const cfgWakePhrase = document.getElementById('cfg-wake-phrase'); if (cfgWakePhrase) cfgWakePhrase.value = fraseGatilhoVoz;
-    atualizarUIModoAgente();
     const cfgOcr = document.getElementById('cfg-ocr');
     if (cfgOcr) cfgOcr.value = String(ocrAtivado);
     aplicarHud(hudAtivado);
     atualizarUIModelo();
     atualizarStatusBar();
+    ativarGatilhoVozAoAbrir();
 }
 
 function salvarConversas() {
@@ -2516,7 +2519,6 @@ window.abrirConfig = () => {
     document.getElementById('cfg-gemini-key').value = geminiApiKey;
     document.getElementById('cfg-openrouter-key').value = openRouterApiKey;
     document.getElementById('cfg-provider').value = apiProvider;
-    document.getElementById('cfg-model').value = modeloPadrao;
     document.getElementById('cfg-websearch').value = String(usarWebSearch);
     document.getElementById('cfg-confirm-mem').value = String(confirmarMemoria);
     document.getElementById('cfg-max-hist').value = String(maxHist);
@@ -2530,9 +2532,7 @@ window.abrirConfig = () => {
     if (cfgSfx) cfgSfx.value = String(sfxAtivado);
     const cfgNotif = document.getElementById('cfg-notif');
     if (cfgNotif) cfgNotif.value = String(notifAtivado);
-    const cfgAgent = document.getElementById('cfg-agent-mode'); if (cfgAgent) cfgAgent.value = String(modoAgenteAtivado);
     const cfgWakePhrase = document.getElementById('cfg-wake-phrase'); if (cfgWakePhrase) cfgWakePhrase.value = fraseGatilhoVoz;
-    atualizarUIModoAgente();
     const cfgOcr = document.getElementById('cfg-ocr');
     if (cfgOcr) cfgOcr.value = String(ocrAtivado);
     popularVozes();
@@ -2545,10 +2545,6 @@ window.abrirConfig = () => {
     setTimeout(() => document.getElementById('painel-config').style.right = '0', 10);
     fecharMenu();
 };
-let relogioLocalTimer=null;
-window.fecharFerramentasLocais=()=>{document.getElementById('painel-tools').style.right='-100%';setTimeout(()=>document.getElementById('overlay-tools').style.display='none',250);clearInterval(relogioLocalTimer);relogioLocalTimer=null;};
-window.abrirFerramentasLocais=()=>{document.getElementById('overlay-tools').style.display='block';setTimeout(()=>document.getElementById('painel-tools').style.right='0',10);fecharMenu();atualizarRelogioLocal();clearInterval(relogioLocalTimer);relogioLocalTimer=setInterval(atualizarRelogioLocal,1000);atualizarUnidades();};
-
 window.fecharConfig = () => {
     document.getElementById('painel-config').style.right = '-100%';
     setTimeout(() => document.getElementById('overlay-config').style.display = 'none', 250);
@@ -2561,8 +2557,6 @@ function salvarConfigSilencioso() {
     geminiApiKey = document.getElementById('cfg-gemini-key')?.value.trim() || '';
     openRouterApiKey = document.getElementById('cfg-openrouter-key')?.value.trim() || '';
     apiProvider = document.getElementById('cfg-provider')?.value || 'groq';
-    const cfgModel = document.getElementById('cfg-model');
-    if (cfgModel) modeloPadrao = cfgModel.value;
     atualizarUIModelo();
     const cfgWeb = document.getElementById('cfg-websearch');
     if (cfgWeb) usarWebSearch = cfgWeb.value === 'true';
@@ -2576,7 +2570,6 @@ function salvarConfigSilencioso() {
     sfxAtivado = document.getElementById('cfg-sfx')?.value === 'true';
     notifAtivado = document.getElementById('cfg-notif')?.value === 'true';
     ocrAtivado = document.getElementById('cfg-ocr')?.value === 'true';
-    modoAgenteAtivado = document.getElementById('cfg-agent-mode')?.value === 'true';
     fraseGatilhoVoz = (document.getElementById('cfg-wake-phrase')?.value || 'Jarvis').trim().slice(0,32) || 'Jarvis';
     voiceLockAtivado = document.getElementById('cfg-voice-lock')?.value !== 'false';
     // A permissão é solicitada apenas pelo botão explícito de ativação de notificações.
@@ -2601,9 +2594,7 @@ function salvarConfigSilencioso() {
     localStorage.setItem('jarvis_sfx_' + currentUser, String(sfxAtivado));
     localStorage.setItem('jarvis_notif_' + currentUser, String(notifAtivado));
     localStorage.setItem('jarvis_ocr_' + currentUser, String(ocrAtivado));
-    localStorage.setItem('jarvis_agent_mode_' + currentUser, String(modoAgenteAtivado));
     localStorage.setItem('jarvis_wake_phrase_' + currentUser, fraseGatilhoVoz);
-    atualizarUIModoAgente();
     localStorage.setItem('jarvis_voice_lock_' + currentUser, String(voiceLockAtivado));
     localStorage.setItem('jarvis_voice_' + currentUser, vozSelecionada);
     localStorage.setItem('jarvis_pitch_' + currentUser, String(vozPitch));
@@ -2622,9 +2613,9 @@ function agendarSalvarConfig() {
 
 function ligarAutoSaveConfig() {
     const ids = [
-        'cfg-api-key', 'cfg-api-key-2', 'cfg-gemini-key', 'cfg-openrouter-key', 'cfg-provider', 'cfg-model', 'cfg-perfil', 'cfg-hud', 'cfg-sfx', 'cfg-notif',
+        'cfg-api-key', 'cfg-api-key-2', 'cfg-gemini-key', 'cfg-openrouter-key', 'cfg-provider', 'cfg-perfil', 'cfg-hud', 'cfg-sfx', 'cfg-notif',
         'cfg-websearch', 'cfg-confirm-mem', 'cfg-max-hist', 'cfg-voice', 'cfg-pitch', 'cfg-rate',
-        'cfg-voice-lock', 'cfg-agent-mode', 'cfg-wake-phrase'
+        'cfg-voice-lock', 'cfg-wake-phrase'
     ];
     ids.forEach((id) => {
         const el = document.getElementById(id);
@@ -2638,11 +2629,9 @@ function ligarAutoSaveConfig() {
     if (providerSelect && providerSelect.dataset.providerChange !== '1') {
         providerSelect.dataset.providerChange = '1';
         providerSelect.addEventListener('change', () => {
-            const defaults = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-4-hydrogen', openrouter: 'openrouter/free' };
+            const defaults = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-3.8-flash', openrouter: 'openrouter/free' };
             apiProvider = providerSelect.value;
             modeloPadrao = defaults[apiProvider] || defaults.groq;
-            const modelInput = document.getElementById('cfg-model');
-            if (modelInput) modelInput.value = modeloPadrao;
             atualizarUIModelo();
             agendarSalvarConfig();
         });
@@ -2766,6 +2755,17 @@ window.fecharMenu = () => {
     document.getElementById('sidebar').style.left = '-300px';
     setTimeout(() => document.getElementById('overlay-menu').style.display = 'none', 250);
 };
+(() => {
+ let sx=0,sy=0,target=null;
+ document.addEventListener('touchstart',e=>{if(e.touches?.length){sx=e.touches[0].clientX;sy=e.touches[0].clientY;target=e.target;}},{passive:true});
+ document.addEventListener('touchend',e=>{
+  if(!e.changedTouches?.length||!target)return;
+  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,open=document.getElementById('overlay-menu')?.style.display==='block';
+  const interactive=target.closest?.('input,textarea,select,button,a,[contenteditable="true"]');
+  if(!interactive&&Math.abs(dy)<75){if(!open&&sx<=28&&dx>=75)abrirMenu();else if(open&&sx<=290&&dx<=-75)fecharMenu();}
+  target=null;
+ },{passive:true});
+})();
 window.confirmarLimpeza = async () => {
     if (!(await confirmarSenha('Zona de perigo: digite a senha para limpar a conversa.'))) return;
     if (!(await jarvisConfirm('Limpar mensagens desta conversa?'))) return;
@@ -4046,7 +4046,7 @@ function pararMicrofone(silencioso = false) {
     try { if (recognition) recognition.stop(); } catch (_) {}
     // tracks param no onstop do recorder se for gravação
     if (!micRecorder) pararTracksMic();
-    setTimeout(() => { micParando = false; }, 400);
+    setTimeout(() => { micParando = false; retomarGatilhoVoz(); }, 400);
 }
 
 function escolherMimeGravacao() {
@@ -4595,6 +4595,7 @@ async function iniciarGravacaoWhisper() {
 }
 
 async function iniciarMicrofone() {
+    pausarGatilhoVoz();
     try { window.speechSynthesis?.cancel(); } catch (_) {}
 
     // Validação de voz ocorre NO FIM da gravação (mesmo áudio da fala).
@@ -4727,15 +4728,26 @@ window.toggleMic = async () => {
 };
 
 
-const UNIDADES_LOCAIS={length:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},mass:{kg:1,g:.001,mg:.000001,lb:.45359237,oz:.028349523125},volume:{L:1,mL:.001,m3:1000,gal:3.785411784},time:{s:1,min:60,h:3600,dia:86400},data:{B:1,KB:1000,MB:1e6,GB:1e9,KiB:1024,MiB:1048576,GiB:1073741824}};
-function calcularExpressaoLocal(expr){const raw=String(expr).replace(/,/g,'.'),tokens=raw.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%^]/g)||[];if(tokens.join('')!==raw.replace(/\s+/g,''))throw new Error('Use números e operadores + − × ÷ % ^ e parênteses.');let p=0;const prim=()=>{const t=tokens[p++];if(t==='('){const v=add();if(tokens[p++]!==')')throw new Error('Parênteses incompletos.');return v;}if(t==='+'||t==='-')return(t==='-'?-1:1)*prim();if(t===undefined||!Number.isFinite(Number(t)))throw new Error('Expressão inválida.');return Number(t);};const pow=()=>{let v=prim();if(tokens[p]==='^'){p++;v=Math.pow(v,pow());}return v;};const mul=()=>{let v=pow();while(['*','/','%'].includes(tokens[p])){const op=tokens[p++],n=pow();v=op==='*'?v*n:op==='/'?v/n:v%n;}return v;};const add=()=>{let v=mul();while(['+','-'].includes(tokens[p])){const op=tokens[p++],n=mul();v=op==='+'?v+n:v-n;}return v;};const result=add();if(p!==tokens.length||!Number.isFinite(result))throw new Error('Não foi possível calcular esta expressão.');return result;}
-window.calcularLocal=()=>{try{const n=calcularExpressaoLocal(document.getElementById('tool-calc-input').value);document.getElementById('tool-calc-result').textContent='Resultado: '+new Intl.NumberFormat('pt-BR',{maximumFractionDigits:10}).format(n);}catch(e){document.getElementById('tool-calc-result').textContent=e.message;}};
-window.atualizarRelogioLocal=()=>{const d=new Date();document.getElementById('tool-clock').textContent=d.toLocaleTimeString('pt-BR');document.getElementById('tool-date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});};
-window.lerAreaTransferencia=async()=>{const status=document.getElementById('tool-clipboard-status'),out=document.getElementById('tool-clipboard');try{if(!navigator.clipboard?.readText)throw new Error('Leitura não suportada.');out.value=await navigator.clipboard.readText();status.textContent='Conteúdo lido.';}catch(e){status.textContent='Não foi possível ler: permita acesso à área de transferência e use HTTPS. '+e.message;}};
-window.gerarQrLocal=async()=>{const value=document.getElementById('tool-qr-text').value.trim(),status=document.getElementById('tool-qr-status'),canvas=document.getElementById('qr-canvas'),link=document.getElementById('qr-download');if(!value){status.textContent='Digite um texto ou endereço.';return;}status.textContent='Carregando gerador QR…';try{const mod=await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm');const qr=mod.default||mod;await qr.toCanvas(canvas,value,{width:240,margin:2,errorCorrectionLevel:'M'});canvas.style.display='block';link.href=canvas.toDataURL('image/png');link.style.display='inline-block';status.textContent='QR Code gerado no navegador.';}catch(e){status.textContent='Não foi possível carregar o gerador QR. Verifique a conexão.';console.warn(e);}};
-window.atualizarUnidades=()=>{const cat=document.getElementById('unit-category')?.value||'length',from=document.getElementById('unit-from'),to=document.getElementById('unit-to');if(!from||!to)return;const opts=cat==='temperature'?['°C','°F','K']:Object.keys(UNIDADES_LOCAIS[cat]||{}),a=from.value,b=to.value;from.innerHTML=opts.map(x=>'<option value="'+x+'">'+x+'</option>').join('');to.innerHTML=opts.map(x=>'<option value="'+x+'">'+x+'</option>').join('');from.value=opts.includes(a)?a:opts[0];to.value=opts.includes(b)?b:(opts[1]||opts[0]);converterUnidadeLocal();};
-window.converterUnidadeLocal=()=>{const cat=document.getElementById('unit-category')?.value,n=Number(document.getElementById('unit-value')?.value),a=document.getElementById('unit-from')?.value,b=document.getElementById('unit-to')?.value,out=document.getElementById('unit-result');if(!out||!Number.isFinite(n))return;let v;if(cat==='temperature'){const c=a==='°C'?n:a==='°F'?(n-32)*5/9:n-273.15;v=b==='°C'?c:b==='°F'?c*9/5+32:c+273.15;}else{const t=UNIDADES_LOCAIS[cat];v=n*t[a]/t[b];}out.textContent='Resultado: '+new Intl.NumberFormat('pt-BR',{maximumFractionDigits:10}).format(v)+' '+b;};
-window.toggleGatilhoVoz=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(wakeRecognitionAtivo){wakeRecognitionAtivo=false;try{wakeRecognition?.stop();}catch(_){};document.getElementById('wake-status').textContent='Escuta desligada.';document.getElementById('btn-wake-toggle').textContent='Iniciar escuta do gatilho';return;}if(!SR){jarvisAlert('Reconhecimento contínuo indisponível neste navegador. Use Chrome atualizado.');return;}fraseGatilhoVoz=(document.getElementById('cfg-wake-phrase')?.value||'Jarvis').trim().slice(0,32)||'Jarvis';if(currentUser){localStorage.setItem('jarvis_wake_phrase_'+currentUser,fraseGatilhoVoz);localStorage.setItem('jarvis_wake_enabled_'+currentUser,'true');}wakeRecognition=new SR();wakeRecognition.lang='pt-BR';wakeRecognition.continuous=true;wakeRecognition.interimResults=true;wakeRecognition.maxAlternatives=1;wakeRecognition.onresult=(ev)=>{for(let i=ev.resultIndex;i<ev.results.length;i++){if(!ev.results[i].isFinal)continue;const said=(ev.results[i][0]?.transcript||'').trim(),norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),at=norm(said).indexOf(norm(fraseGatilhoVoz));if(at<0)continue;const command=said.slice(at+fraseGatilhoVoz.length).replace(/^[\s,.:;!-]+/,'').trim();wakeRecognitionAtivo=false;try{wakeRecognition.stop();}catch(_){};document.getElementById('wake-status').textContent='Gatilho detectado.';document.getElementById('btn-wake-toggle').textContent='Iniciar escuta do gatilho';const input=document.getElementById('campoTexto');if(vozBloqueioAtivo()){if(command&&input){input.value=command;autoResize(input);}mostrarToastStatus('Gatilho detectado. Toque no microfone para validar sua voz e falar.');return;}if(command&&input){input.value=command;autoResize(input);enviarMensagem();}else mostrarToastStatus('Gatilho detectado. Diga seu comando após a palavra-chave.');return;}};wakeRecognition.onerror=(e)=>{if(e.error!=='aborted'){document.getElementById('wake-status').textContent='Escuta interrompida: '+e.error+'.';if(e.error==='not-allowed'||e.error==='service-not-allowed'){wakeRecognitionAtivo=false;document.getElementById('btn-wake-toggle').textContent='Iniciar escuta do gatilho';}}};wakeRecognition.onend=()=>{if(wakeRecognitionAtivo&&!wakeRecognitionReiniciando){wakeRecognitionReiniciando=true;setTimeout(()=>{wakeRecognitionReiniciando=false;if(wakeRecognitionAtivo){try{wakeRecognition.start();}catch(_){}}},700);}};try{wakeRecognitionAtivo=true;wakeRecognition.start();document.getElementById('wake-status').textContent='Ouvindo “'+fraseGatilhoVoz+'”…';document.getElementById('btn-wake-toggle').textContent='Parar escuta';}catch(e){wakeRecognitionAtivo=false;jarvisAlert('Não foi possível iniciar a escuta: '+e.message);}};
+let wakeRecognitionPausado=false,wakeRecognitionRetryTimer=null;
+function atualizarStatusGatilhoVoz(m){const e=document.getElementById('wake-status');if(e)e.textContent=m;}
+function pausarGatilhoVoz(){wakeRecognitionPausado=true;clearTimeout(wakeRecognitionRetryTimer);try{wakeRecognition?.stop();}catch(_){}}
+function retomarGatilhoVoz(){if(!currentUser||document.hidden)return;wakeRecognitionPausado=false;iniciarGatilhoVozAutomatico(true);}
+function iniciarGatilhoVozAutomatico(silencioso=false){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!currentUser||document.hidden||wakeRecognitionPausado)return;
+ if(!SR){atualizarStatusGatilhoVoz('Este navegador não oferece reconhecimento contínuo de voz.');return;}
+ fraseGatilhoVoz=(document.getElementById('cfg-wake-phrase')?.value||fraseGatilhoVoz||'Jarvis').trim().slice(0,32)||'Jarvis';
+ if(wakeRecognitionAtivo&&wakeRecognition)return;try{wakeRecognition?.abort();}catch(_){}
+ const rec=new SR();wakeRecognition=rec;rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;wakeRecognitionAtivo=true;
+ rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(!r.isFinal)continue;let b=r[0];for(let a=1;a<r.length;a++)if((r[a].confidence||0)>(b.confidence||0))b=r[a];const said=String(b?.transcript||'').trim(),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim(),heard=norm(said),trigger=norm(fraseGatilhoVoz),at=heard.indexOf(trigger);if(at<0)continue;const rawAt=said.toLowerCase().indexOf(fraseGatilhoVoz.toLowerCase()),cmd=said.slice(Math.max(0,(rawAt>=0?rawAt:at)+fraseGatilhoVoz.length)).replace(/^[\s,.:;!?\-–—]+/,'').trim(),input=document.getElementById('campoTexto');if(!input)continue;if(vozBloqueioAtivo()){if(cmd){input.value=cmd;autoResize(input);}mostrarToastStatus('Gatilho detectado. Toque no microfone para validar sua voz antes de enviar.');return;}if(!cmd){mostrarToastStatus('Gatilho detectado. Diga o comando após “'+fraseGatilhoVoz+'”.');continue;}pausarGatilhoVoz();input.value=cmd;autoResize(input);enviarMensagem();return;}};
+ rec.onerror=e=>{if(e.error==='aborted'||e.error==='no-speech')return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){wakeRecognitionAtivo=false;atualizarStatusGatilhoVoz('Permissão de microfone negada. Autorize o microfone nas permissões do navegador.');}else atualizarStatusGatilhoVoz('Reconhecimento interrompido ('+e.error+'). Tentando retomar…');};
+ rec.onend=()=>{if(wakeRecognition!==rec)return;wakeRecognition=null;if(wakeRecognitionAtivo&&!wakeRecognitionPausado&&!document.hidden&&currentUser){clearTimeout(wakeRecognitionRetryTimer);wakeRecognitionRetryTimer=setTimeout(()=>iniciarGatilhoVozAutomatico(true),700);}};
+ try{rec.start();atualizarStatusGatilhoVoz('Escutando “'+fraseGatilhoVoz+'” enquanto o app estiver em primeiro plano.');}catch(err){wakeRecognitionAtivo=false;atualizarStatusGatilhoVoz('Não foi possível iniciar. Verifique a permissão de microfone e reabra o app.');if(!silencioso)console.warn(err);}
+}
+function ativarGatilhoVozAoAbrir(){wakeRecognitionAtivo=true;wakeRecognitionPausado=false;setTimeout(()=>iniciarGatilhoVozAutomatico(true),450);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausarGatilhoVoz();else if(wakeRecognitionAtivo)retomarGatilhoVoz();});
+window.addEventListener('pageshow',()=>{if(!document.hidden&&wakeRecognitionAtivo)retomarGatilhoVoz();});
+const campoFraseGatilho=document.getElementById('cfg-wake-phrase');
+if(campoFraseGatilho)campoFraseGatilho.addEventListener('change',()=>{fraseGatilhoVoz=(campoFraseGatilho.value||'Jarvis').trim().slice(0,32)||'Jarvis';if(currentUser)localStorage.setItem('jarvis_wake_phrase_'+currentUser,fraseGatilhoVoz);if(wakeRecognitionAtivo){pausarGatilhoVoz();wakeRecognitionAtivo=true;wakeRecognitionPausado=false;setTimeout(()=>iniciarGatilhoVozAutomatico(true),250);}});
 
 function vozEFeminina(voice) {
     if (!voice) return true;
@@ -5027,6 +5039,7 @@ function falarProximoDaFila() {
     if (!_ttsFila.length) {
         _ttsFalando = false;
         pararTtsWatchdog();
+        retomarGatilhoVoz();
         if (!gerando) {
             pararKeepAliveAudio();
             liberarWakeLock();
@@ -5068,6 +5081,7 @@ function falarProximoDaFila() {
 
 function falarJarvis(texto, forcar = false) {
     if ((!vozAtivada && !forcar) || !('speechSynthesis' in window)) return;
+    pausarGatilhoVoz();
     if (micAtivo) return;
     prepararBackgroundHandlers();
     try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -5144,6 +5158,14 @@ function normalizarComandoIA(valor) {
     return String(valor || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 }
 
+function deveUsarModoAgente(texto) {
+    const q = normalizarComandoIA(texto);
+    if (/\b(modo agente|aja como agente|atue como agente|trabalhe como agente|use o agente)\b/.test(q)) return true;
+    const multiEtapas = /\b(passos?|passo a passo|etapas|do inicio ao fim|em varias etapas|plano de execucao|roteiro completo|cronograma)\b/.test(q);
+    const tarefaComplexa = /\b(implemente|desenvolva|construa|configure|automatize|planeje|pesquise|investigue|analise|compare|organize|estruture|crie um projeto|monte um sistema|prepare um projeto|resolva o problema)\b/.test(q);
+    return multiEtapas || (tarefaComplexa && (q.length > 65 || /\b(e depois|em seguida|tambem|alem disso|completo|detalhado)\b/.test(q)));
+}
+
 function executarComandoTrocaIA(texto) {
     const frase = normalizarComandoIA(texto);
     const verbo = ['mude', 'mudar', 'troque', 'trocar', 'altere', 'alterar', 'use', 'utilize', 'selecione', 'selecionar', 'ative', 'ativar', 'passe', 'passar', 'volte', 'voltar'].some(v => frase.split(/\s+/).includes(v));
@@ -5172,9 +5194,7 @@ function executarComandoTrocaIA(texto) {
         localStorage.setItem('jarvis_model_' + currentUser, modeloPadrao);
     }
     const providerSelect = document.getElementById('cfg-provider');
-    const modelInput = document.getElementById('cfg-model');
     if (providerSelect) providerSelect.value = apiProvider;
-    if (modelInput) modelInput.value = modeloPadrao;
     atualizarUIModelo();
     atualizarStatusBar();
     if (provedorAnterior === apiProvider && modeloAnterior === modeloPadrao) return 'Já estou usando ' + apiProvider.toUpperCase() + ' · ' + labelModelo(modeloPadrao) + '.';
@@ -5288,7 +5308,7 @@ async function prepararMensagensParaAPI(imageBase64 = null, arquivoAtual = null)
 
     const relevantes = await recuperarFatosRelevantes(query, 8);
     let systemContent = montarSystemPrompt(relevantes);
-    if (modoAgenteAtivado) systemContent += '\n\nMODO AGENTE ATIVO: organize tarefas em etapas claras e verificáveis. Comece com “Plano de execução” e use exatamente “- [ ] etapa”. Conforme concluir, use “- [x] etapa”. Não declare concluída uma etapa que não executou. Se não houver tarefa com várias etapas, responda normalmente sem checklist artificial. Informe limitações e peça confirmação antes de ações externas irreversíveis.';
+    if (deveUsarModoAgente(query)) systemContent += '\n\nMODO AGENTE (sob demanda): organize esta solicitação em etapas verificáveis e use checklist apenas quando ajudar. Marque como concluídas somente as etapas realmente executadas. Não alegue ações externas que não foram realizadas e peça confirmação antes de ações irreversíveis.';;
 
     // Injeta contexto do arquivo (atual ou já anexados na conversa) de forma econômica
     const arquivos = [];
@@ -5701,6 +5721,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
         abortController = null;
         // se ainda estiver falando, mantém keep-alive / wake lock
         if (!_ttsFalando) {
+            retomarGatilhoVoz();
             pararKeepAliveAudio();
             liberarWakeLock();
         }
