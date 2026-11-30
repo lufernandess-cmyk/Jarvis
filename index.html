@@ -428,6 +428,9 @@
         }
         .btn-send-pill { background: #1a3673; color: #fff; }
         .btn-stop-pill { background: var(--danger); color: #fff; display: none; }
+        .agent-mode-btn{border:1px solid var(--border);background:var(--bg3);color:var(--text-muted);border-radius:8px;padding:6px 9px;font-size:11px;cursor:pointer}.agent-mode-btn.active{color:var(--accent);border-color:var(--accent)}
+        .agent-step{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;margin:5px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg3)}.agent-step-mark{flex:0 0 17px;width:17px;height:17px;border:1px solid var(--accent);border-radius:4px;color:var(--accent);font-size:11px;line-height:15px;text-align:center}.agent-step.done .agent-step-mark{background:var(--accent);color:var(--bg)}.agent-step.done .agent-step-text{opacity:.7;text-decoration:line-through}
+        .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tool-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}.tool-card h3{font-size:13px;color:var(--accent);margin-bottom:9px}.tool-card input,.tool-card select,.tool-card textarea{width:100%;min-width:0;padding:9px;margin:4px 0;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font-size:16px}.tool-action{width:100%;padding:9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--accent);margin-top:6px}.tool-result{font-size:12px;color:var(--text);overflow-wrap:anywhere;margin-top:7px;min-height:18px}.tool-full{grid-column:1/-1}#qr-canvas{display:block;max-width:100%;margin:10px auto;background:white;border-radius:8px}.thinking-copy{font-size:12px;color:var(--text-muted);letter-spacing:.2px}
         .mic-recording { color: var(--danger) !important; animation: pulse 1s infinite; }
         @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
 
@@ -710,6 +713,8 @@
         <div class="chat-list" id="chat-list"></div>
         <div class="menu-section-label">Geral</div>
         <button class="menu-btn-item" onclick="resumirConversa()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg> Resumir conversa</button>
+        <button class="menu-btn-item" onclick="abrirFerramentasLocais()">⌘ Ferramentas locais</button>
+        <button class="menu-btn-item" id="btn-agent-mode" onclick="toggleModoAgente()">☑ Modo Agente: DESLIGADO</button>
         <button class="menu-btn-item" id="btn-toggle-voz" onclick="toggleVoz()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Voz: LIGADA</button>
         <button class="menu-btn-item" onclick="toggleTheme()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Tema</button>
         <button class="menu-btn-item" onclick="abrirGerenciarMemorias()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2a4.5 4.5 0 0 0-4.4 5.3A4 4 0 0 0 7 15v3a1 1 0 0 0 1 1h1"/><path d="M14.5 2a4.5 4.5 0 0 1 4.4 5.3A4 4 0 0 1 17 15v3a1 1 0 0 1-1 1h-1"/><path d="M8 20h8"/><path d="M9 17h6"/><path d="M12 2v4"/></svg> Memórias</button>
@@ -818,6 +823,8 @@
                     Informe o ID exato aceito pelo provedor. Sugestões: Groq — openai/gpt-oss-120b; Gemini — gemini-4-hydrogen; OpenRouter — openrouter/free. Modelos e disponibilidade podem mudar.
                 </p>
             </div>
+            <div class="config-row"><label>Testar chave e modelo da API</label><button type="button" class="tool-action" id="btn-test-api" onclick="testarChaveAPI()">Testar conexão com a API</button><div id="api-test-status" class="tool-result" aria-live="polite">Ainda não testada.</div></div>
+            <div class="config-row"><label>Modo Agente</label><select id="cfg-agent-mode"><option value="false">Desligado</option><option value="true">Ligado</option></select><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Organiza tarefas em etapas e exibe uma lista visual de progresso nas respostas.</p></div>
             <div class="config-row">
                 <label>Perfil do sistema</label>
                 <select id="cfg-perfil">
@@ -851,8 +858,8 @@
                     <option value="false">Não</option>
                 </select>
                 <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
-                    Útil se a resposta demorar e você sair da tela. O navegador pedirá permissão na primeira vez.
-                </p>
+                    Notifica quando a resposta terminar enquanto a página continuar ativa em segundo plano. O navegador pode suspender o app se ele for fechado.
+                </p><button type="button" class="tool-action" onclick="ativarNotificacoes()">Ativar / testar notificações</button><div id="notif-test-status" class="tool-result" aria-live="polite"></div>
             </div>
             <div class="config-row">
                 <label>OCR em imagens (ler texto da foto)</label>
@@ -909,6 +916,7 @@
                     <option value="1.3">Rapida</option>
                 </select>
             </div>
+            <div class="config-row"><label>Gatilho de voz</label><input type="text" id="cfg-wake-phrase" value="Jarvis" maxlength="32" placeholder="Ex.: Jarvis" autocomplete="off" spellcheck="false"><select id="cfg-wake-enabled"><option value="false">Gatilho desligado</option><option value="true">Gatilho ligado</option></select><button type="button" class="tool-action" id="btn-wake-toggle" onclick="toggleGatilhoVoz()">Iniciar escuta do gatilho</button><div id="wake-status" class="tool-result" aria-live="polite">Escuta desligada.</div><p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Usa reconhecimento de voz do navegador. A escuta contínua pode ser interrompida pelo Android; com bloqueio de voz ativo, o gatilho não envia comandos sem validação.</p></div>
             <div class="config-row" id="cfg-voice-bio-row">
                 <label>Cadastro da sua voz (biometria)</label>
                 <p style="font-size:11px;color:var(--text-muted);margin:0 0 8px;line-height:1.4;">
@@ -949,6 +957,15 @@
         </div>
     </div>
 
+    <!-- FERRAMENTAS LOCAIS -->
+    <div class="overlay-panel" id="overlay-tools" onclick="fecharFerramentasLocais()"></div><div class="painel" id="painel-tools"><div class="painel-header"><span class="painel-titulo">FERRAMENTAS LOCAIS</span><button class="painel-fechar" onclick="fecharFerramentasLocais()">×</button></div><div class="lista-memorias"><div class="tool-grid">
+    <section class="tool-card"><h3>Calculadora</h3><input id="tool-calc-input" type="text" inputmode="decimal" placeholder="Ex.: (12 + 8) * 3"><button class="tool-action" onclick="calcularLocal()">Calcular</button><div id="tool-calc-result" class="tool-result"></div></section>
+    <section class="tool-card"><h3>Data e hora</h3><div id="tool-clock" class="tool-result" style="font-size:18px;font-weight:600"></div><div id="tool-date" class="tool-result"></div><button class="tool-action" onclick="atualizarRelogioLocal()">Atualizar</button></section>
+    <section class="tool-card tool-full"><h3>Área de transferência</h3><button class="tool-action" onclick="lerAreaTransferencia()">Ler texto copiado</button><textarea id="tool-clipboard" rows="3" placeholder="O conteúdo copiado aparecerá aqui"></textarea><div id="tool-clipboard-status" class="tool-result"></div></section>
+    <section class="tool-card tool-full"><h3>Gerar QR Code</h3><input id="tool-qr-text" type="text" placeholder="Texto ou endereço para o QR Code"><button class="tool-action" onclick="gerarQrLocal()">Gerar QR Code</button><canvas id="qr-canvas" width="240" height="240" style="display:none"></canvas><a id="qr-download" download="jarvis-qrcode.png" style="display:none;color:var(--accent);font-size:12px">Baixar QR Code</a><div id="tool-qr-status" class="tool-result"></div></section>
+    <section class="tool-card tool-full"><h3>Conversor de unidades</h3><select id="unit-category" onchange="atualizarUnidades()"><option value="length">Comprimento</option><option value="mass">Massa</option><option value="volume">Volume</option><option value="temperature">Temperatura</option><option value="time">Tempo</option><option value="data">Dados digitais</option></select><input id="unit-value" type="number" inputmode="decimal" value="1" oninput="converterUnidadeLocal()"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="unit-from" onchange="converterUnidadeLocal()"></select><select id="unit-to" onchange="converterUnidadeLocal()"></select></div><div id="unit-result" class="tool-result"></div></section>
+    </div></div></div>
+
     <!-- APP -->
     <div id="app-container">
         <div class="header">
@@ -986,7 +1003,7 @@
                     </button>
                     <button class="btn-stop-pill" id="btn-stop" onclick="pararGeracao()"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
                 </div>
-                <div class="composer-model">
+                <div class="composer-model"><button type="button" class="agent-mode-btn" id="composer-agent-toggle" onclick="toggleModoAgente()" aria-pressed="false">AGENTE OFF</button>
                     <button type="button" class="btn-modelo" id="btn-modelo" onclick="toggleModeloMenu(event)">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/><circle cx="12" cy="12" r="2"/></svg>
                         <span class="modelo-nome" id="modelo-label">Modelo</span>
