@@ -695,9 +695,12 @@
             class="pin-mask"
             readonly onfocus="this.removeAttribute('readonly')"
             onkeydown="if(event.key==='Enter')login()">
-        <button class="btn-login" type="button" onclick="login()" tabindex="0">ACESSAR</button>
+        <button class="btn-login" type="button" onclick="login()" tabindex="0">ENTRAR COM USUÁRIO E SENHA</button>
+        <div id="bio-or-divider" style="display:none;width:100%;max-width:300px;display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:11px;">
+            <span style="height:1px;flex:1;background:var(--border);"></span><span>OU</span><span style="height:1px;flex:1;background:var(--border);"></span>
+        </div>
         <button class="btn-register" type="button" id="btn-bio-login" onclick="loginComBiometria()" style="display:none;">ENTRAR COM DIGITAL</button>
-        <button class="btn-register" type="button" onclick="cadastrarBiometriaLocal()">ATIVAR ACESSO POR DIGITAL</button>
+        <button class="btn-register" type="button" onclick="cadastrarBiometriaLocal()">CONFIGURAR ACESSO POR DIGITAL</button>
         <p id="auth-msg"></p>
         <p style="max-width:300px;text-align:center;font-size:11px;color:var(--text-muted);line-height:1.4;">A digital é validada pelo Android neste aparelho. Este modo local é uma conveniência, não substitui autenticação segura com servidor.</p>
     </div>
@@ -1690,8 +1693,11 @@ function base64UrlParaBytes(value) {
     return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 function atualizarBotaoBiometria() {
+    const hasCredential = !!localStorage.getItem(BIO_CREDENTIAL_KEY);
     const btn = document.getElementById('btn-bio-login');
-    if (btn) btn.style.display = localStorage.getItem(BIO_CREDENTIAL_KEY) ? 'block' : 'none';
+    const divider = document.getElementById('bio-or-divider');
+    if (btn) btn.style.display = hasCredential ? 'block' : 'none';
+    if (divider) divider.style.display = hasCredential ? 'flex' : 'none';
 }
 
 window.cadastrarBiometriaLocal = async () => {
