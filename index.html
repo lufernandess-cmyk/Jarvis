@@ -2985,7 +2985,7 @@ function adicionarChat(remetente, texto, idx, imageSrc = null, fileMeta = null) 
     const chat = document.getElementById('chat');
     if (remetente === 'jarvis') {
         if (!texto || !String(texto).trim()) return; // não cria balão vazio
-        chat.innerHTML += `
+        chat.insertAdjacentHTML('beforeend', `
             <div class="msg-jarvis-wrapper" data-idx="${idx}">
                 <div class="msg-jarvis">${parseMarkdown(texto)}</div>
                 <div class="msg-actions">
@@ -2994,7 +2994,7 @@ function adicionarChat(remetente, texto, idx, imageSrc = null, fileMeta = null) 
                     <button class="action-btn" onclick="ouvirMensagem(${idx})" title="Ouvir esta resposta">${ICON_SPEAK}</button>
                     <button class="action-btn" onclick="pararVozMensagem()" title="Parar voz">${ICON_STOP_VOICE}</button>
                 </div>
-            </div>`;
+            </div>`);
     } else {
         let display = typeof texto === 'string' ? texto : (texto + '');
         // remove metadados técnicos do arquivo da bolha
@@ -3023,13 +3023,13 @@ function adicionarChat(remetente, texto, idx, imageSrc = null, fileMeta = null) 
             ? `<img class="msg-user-img" src="${imageSrc}" alt="Imagem anexada" onclick="abrirImagemChat(this.src)">`
             : '';
         const textHtml = display ? `<div>${escapeHtml(display)}</div>` : '';
-        chat.innerHTML += `
+        chat.insertAdjacentHTML('beforeend', `
             <div class="msg-user-wrapper" data-idx="${idx}">
                 <div class="msg-user">${fileHtml || fileFromText}${imgHtml}${textHtml}</div>
                 <div class="msg-actions">
                     <button class="action-btn" onclick="editarMensagem(${idx})">${ICON_EDIT} Editar</button>
                 </div>
-            </div>`;
+            </div>`);
     }
     chat.scrollTop = chat.scrollHeight;
 }
@@ -5518,7 +5518,7 @@ async function enviarParaAPI(imageBase64 = null, arquivoAtual = null) {
     const garantirBolhaTemp = () => {
         if (document.getElementById(tempId)) return;
         document.getElementById('typing').style.display = 'none';
-        chat.innerHTML += `<div class="msg-jarvis-wrapper" id="wrap-${tempId}" data-streaming="1"><div class="msg-jarvis" id="${tempId}"></div></div>`;
+        chat.insertAdjacentHTML('beforeend', `<div class="msg-jarvis-wrapper" id="wrap-${tempId}" data-streaming="1"><div class="msg-jarvis" id="${tempId}"></div></div>`);
         chat.scrollTop = chat.scrollHeight;
     };
 
