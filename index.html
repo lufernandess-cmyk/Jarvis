@@ -1083,30 +1083,58 @@ const VOZES_FEMININAS = /female|woman|luciana|maria|helena|vitória|vitoria|goog
 // ===================== EMBEDDINGS (Transformers.js) =====================
 let embedder = null;
 let embeddingsReady = false;
+let embeddingsInitPromise = null;
+let embeddingsLoadScheduled = false;
 let codeStore = new Map(); // id -> código puro (evita XSS no botão copiar)
 let codeCounter = 0;
 
 async function initEmbeddings() {
-    const status = document.getElementById('emb-status');
-    try {
-        const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-        embedder = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { quantized: true });
-        embeddingsReady = true;
-        // Sucesso: não mostra nada na tela
-        if (status) {
-            status.textContent = '';
-            status.classList.remove('show-error');
+    if (embeddingsReady) return true;
+    if (embeddingsInitPromise) return embeddingsInitPromise;
+    embeddingsInitPromise = (async () => {
+        const status = document.getElementById('emb-status');
+        try {
+            const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+            embedder = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { quantized: true });
+            embeddingsReady = true;
+            if (status) {
+                status.textContent = '';
+                status.classList.remove('show-error');
+            }
+            console.log('Embeddings prontos');
+            await garantirEmbeddingsFatos();
+            return true;
+        } catch (e) {
+            console.warn('Embeddings não carregaram, usando fallback keyword:', e);
+            embeddingsReady = false;
+            if (status) {
+                status.textContent = 'Embeddings indisponíveis (memória semântica limitada)';
+                status.classList.add('show-error');
+            }
+            return false;
+        } finally {
+            embeddingsInitPromise = null;
         }
-        console.log('Embeddings prontos');
-        await garantirEmbeddingsFatos();
-    } catch (e) {
-        console.warn('Embeddings não carregaram, usando fallback keyword:', e);
-        embeddingsReady = false;
-        // Só exibe se der erro
-        if (status) {
-            status.textContent = 'Embeddings indisponíveis (memória semântica limitada)';
-            status.classList.add('show-error');
-        }
+    })();
+    return embeddingsInitPromise;
+}
+
+// Carrega o modelo pesado em segundo plano, somente após o login e quando
+// existem memórias que podem aproveitar a busca semântica.
+function agendarEmbeddingsSeNecessario() {
+    if (!currentUser || embeddingsReady || embeddingsLoadScheduled ||
+        (!fatosMemoria.length && !fatosAvancados.length)) return;
+    embeddingsLoadScheduled = true;
+    const iniciar = () => {
+        embeddingsLoadScheduled = false;
+        if (!currentUser || embeddingsReady ||
+            (!fatosMemoria.length && !fatosAvancados.length)) return;
+        void initEmbeddings();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(iniciar, { timeout: 5000 });
+    } else {
+        setTimeout(iniciar, 1200);
     }
 }
 
@@ -1585,7 +1613,6 @@ function jarvisConfirm(msg) {
 
 // ===================== INIT =====================
 window.addEventListener('DOMContentLoaded', async () => {
-    initEmbeddings();
     checkAuth();
     atualizarUIModelo();
     registrarServiceWorker();
@@ -2001,8 +2028,9 @@ function carregarTudo() {
     if (!Array.isArray(fatosAvancados)) fatosAvancados = [];
     memAvancadaDesbloqueada = false;
 
-    // embeddings serão preenchidos quando o modelo de embedding estiver pronto
-    if (embeddingsReady) garantirEmbeddingsFatos();
+    // A busca por palavras fica disponível imediatamente; o modelo semântico
+    // só é carregado em segundo plano quando existem memórias salvas.
+    agendarEmbeddingsSeNecessario();
 
     const lastId = localStorage.getItem('conversaAtual_' + currentUser);
     if (lastId && conversas[lastId]) {
@@ -2474,6 +2502,7 @@ window.adicionarFatoAvancado = async () => {
     const emb = await getEmbedding(texto);
     fatosAvancados.push({ text: texto, embedding: emb });
     salvarFatosAvancados();
+    agendarEmbeddingsSeNecessario();
     if (campo) campo.value = '';
     renderizarListaFatosAvancados();
     mostrarToastMemoria(texto);
@@ -2526,6 +2555,7 @@ window.adicionarFato = async () => {
     const emb = await getEmbedding(texto);
     fatosMemoria.push({ text: texto, embedding: emb });
     salvarFatos();
+    agendarEmbeddingsSeNecessario();
     campo.value = '';
     renderizarListaFatos();
     mostrarToastMemoria(texto);
@@ -3990,32 +4020,39 @@ function cosineSimVec(a, b) {
 
 /** Grava ~2.8s de fala e devolve { embedding médio, frames individuais } */
 async function capturarEmbeddingVoz(segundos = 2.8) {
-    const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    });
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 4096; // mais resolução em frequência = timbre mais discriminativo
-    src.connect(analyser);
-    const frames = [];
-    const inicio = performance.now();
-    await new Promise((resolve) => {
-        const tick = () => {
-            const emb = extrairEmbeddingDeAnalyser(analyser);
-            // só acumula se houver energia (pessoa falando)
-            if (emb[VOICE_IDX_ENERGY] > VOICE_FRAME_ENERGY_MIN) frames.push(emb);
-            if (performance.now() - inicio >= segundos * 1000) resolve();
-            else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-    });
-    stream.getTracks().forEach((t) => t.stop());
-    try { await ctx.close(); } catch (_) {}
-    if (frames.length < VOICE_FRAMES_MIN) {
-        throw new Error('Fala insuficiente ou fraca. Fale de forma contínua e mais perto do microfone (~3 s).');
+    let stream = null;
+    let ctx = null;
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 4096; // mais resolução em frequência = timbre mais discriminativo
+        src.connect(analyser);
+        const frames = [];
+        const inicio = performance.now();
+        await new Promise((resolve) => {
+            const tick = () => {
+                const emb = extrairEmbeddingDeAnalyser(analyser);
+                if (emb[VOICE_IDX_ENERGY] > VOICE_FRAME_ENERGY_MIN) frames.push(emb);
+                if (performance.now() - inicio >= segundos * 1000) resolve();
+                else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+        if (frames.length < VOICE_FRAMES_MIN) {
+            throw new Error('Fala insuficiente ou fraca. Fale de forma contínua e mais perto do microfone (~3 s).');
+        }
+        return { embedding: mediaEmbeddings(frames), frames };
+    } finally {
+        // Libera microfone e contexto mesmo se a captura/análise falhar.
+        try { stream?.getTracks()?.forEach((track) => track.stop()); } catch (_) {}
+        try {
+            if (ctx && ctx.state !== 'closed') await ctx.close();
+        } catch (_) {}
     }
-    return { embedding: mediaEmbeddings(frames), frames };
 }
 
 /**
@@ -4977,8 +5014,10 @@ function iniciarGatilhoVozAutomatico(silencioso=false){
    for(let a=0;a<resultado.length;a++){
     const alternativa=resultado[a],said=String(alternativa?.transcript||'').trim();
     if(!said)continue;
+    const confidence=Number(alternativa.confidence)||0;
     const match=localizarGatilhoNaTranscricao(said,fraseGatilhoVoz);
-    if(match)candidatos.push({said,match,confidence:Number(alternativa.confidence)||0});
+    // Correspondência aproximada exige confiança alta para reduzir ativações falsas.
+    if(match&&(match.erros===0||confidence>=0.75))candidatos.push({said,match,confidence});
    }
    candidatos.sort((a,b)=>a.match.erros-b.match.erros||b.confidence-a.confidence);
    const candidato=candidatos[0];if(!candidato)continue;
