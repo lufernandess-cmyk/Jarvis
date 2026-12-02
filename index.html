@@ -4814,10 +4814,12 @@ async function iniciarGravacaoWhisper() {
 
     micRecorder.start(250);
     iniciarVadNoStream(micStream);
-    // segurança: para aos 30s
+    // Captura a instância atual: o timeout antigo nunca pode parar uma
+    // gravação iniciada depois que a anterior já foi encerrada.
+    const recorderAtual = micRecorder;
     setTimeout(() => {
         try {
-            if (micRecorder && micRecorder.state === 'recording') micRecorder.stop();
+            if (recorderAtual && recorderAtual.state === 'recording') recorderAtual.stop();
         } catch (_) {}
     }, MIC_MAX_MS);
 }
