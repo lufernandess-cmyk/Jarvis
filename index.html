@@ -112,11 +112,13 @@
             z-index: 101; transform: translate3d(-100%, 0, 0);
             transition: transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
             will-change: transform; backface-visibility: hidden;
+            touch-action: pan-y;
             display: flex; flex-direction: column;
             padding: 16px 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
         }
         #sidebar.is-open { transform: translate3d(0, 0, 0); }
+        #sidebar.is-dragging { transition: none !important; }
         .sidebar-header {
             color: var(--accent); font-weight: bold; text-align: center;
             padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
@@ -971,7 +973,6 @@
             <div class="header-center">
                 <span class="header-title" id="header-title">J.A.R.V.I.S.</span>
                 <div class="status-bar" id="status-bar">
-                    <span class="status-pill" id="status-key" title="Chave API ativa"><span class="status-dot"></span><span id="status-key-text">API —</span></span>
                     <span class="status-pill" id="status-perfil" title="Perfil"><span id="status-perfil-text">Padrão</span></span>
                 </div>
             </div>
@@ -2764,57 +2765,156 @@ function atualizarTextoBotaoVoz() {
 
 // ===================== MENU =====================
 let menuFechamentoTimer = null;
+const MENU_LARGURA = 280;
+
 window.abrirMenu = () => {
     const overlay = document.getElementById('overlay-menu');
     const sidebar = document.getElementById('sidebar');
     if (!overlay || !sidebar) return;
-
-    if (menuFechamentoTimer) {
-        clearTimeout(menuFechamentoTimer);
-        menuFechamentoTimer = null;
-    }
-
+    if (menuFechamentoTimer) clearTimeout(menuFechamentoTimer);
+    menuFechamentoTimer = null;
+    sidebar.classList.remove('is-dragging');
+    sidebar.style.transform = '';
+    overlay.style.opacity = '';
     overlay.style.display = 'block';
-    // Separa a exibição do overlay da mudança de transform para garantir
-    // que o navegador registre o estado inicial antes de iniciar a animação.
     requestAnimationFrame(() => {
         overlay.classList.add('is-visible');
         sidebar.classList.add('is-open');
     });
 };
+
 window.fecharMenu = () => {
     const overlay = document.getElementById('overlay-menu');
     const sidebar = document.getElementById('sidebar');
     if (!overlay || !sidebar) return;
-
     if (menuFechamentoTimer) clearTimeout(menuFechamentoTimer);
+    sidebar.classList.remove('is-dragging');
+    sidebar.style.transform = '';
+    overlay.style.opacity = '';
     sidebar.classList.remove('is-open');
     overlay.classList.remove('is-visible');
-
     menuFechamentoTimer = setTimeout(() => {
-        // Não esconde o overlay se o menu tiver sido reaberto durante a saída.
         if (!sidebar.classList.contains('is-open')) overlay.style.display = 'none';
         menuFechamentoTimer = null;
     }, 280);
 };
+
+// O painel acompanha o dedo durante o arraste, com abertura e fechamento progressivos.
 (() => {
- let sx=0,sy=0,tracking=false;
- document.addEventListener('touchstart',e=>{
-  if(e.touches?.length!==1)return;
-  sx=e.touches[0].clientX;sy=e.touches[0].clientY;tracking=true;
- },{passive:true});
- document.addEventListener('touchend',e=>{
-  if(!tracking||!e.changedTouches?.length)return;
-  tracking=false;
-  const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-  const open=document.getElementById('overlay-menu')?.style.display==='block';
-  // O gesto pode começar em qualquer ponto da tela; movimentos verticais são ignorados.
-  if(Math.abs(dy)<75){
-   if(!open&&dx>=75)abrirMenu();
-   else if(open&&dx<=-75)fecharMenu();
-  }
- },{passive:true});
- document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
+    let startX = 0, startY = 0, lastX = 0, lastTime = 0;
+    let tracking = false, horizontal = false, dragging = false, startedOpen = false;
+    let currentX = -MENU_LARGURA, velocityX = 0;
+
+    const getOverlay = () => document.getElementById('overlay-menu');
+    const getSidebar = () => document.getElementById('sidebar');
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    document.addEventListener('touchstart', e => {
+        if (e.touches?.length !== 1) return;
+        const side = getSidebar();
+        if (!side) return;
+        const touch = e.touches[0];
+        startedOpen = side.classList.contains('is-open');
+        // Abrir: início nos primeiros 40 px da borda. Fechar: arraste iniciado no painel.
+        if ((!startedOpen && touch.clientX > 40) ||
+            (startedOpen && !side.contains(e.target))) return;
+
+        startX = lastX = touch.clientX;
+        startY = touch.clientY;
+        lastTime = performance.now();
+        currentX = startedOpen ? 0 : -MENU_LARGURA;
+        tracking = true;
+        horizontal = false;
+        dragging = false;
+        velocityX = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+        if (!tracking || e.touches?.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+
+        if (!horizontal) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                tracking = false;
+                return;
+            }
+            const movingTowardMenu = startedOpen ? dx < -5 : dx > 5;
+            if (!movingTowardMenu || Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+
+            horizontal = true;
+            dragging = true;
+            const side = getSidebar();
+            const ov = getOverlay();
+            if (!startedOpen && ov) ov.style.display = 'block';
+            if (ov) ov.classList.add('is-visible');
+            if (side) side.classList.add('is-dragging');
+        }
+
+        if (!dragging) return;
+        if (e.cancelable) e.preventDefault();
+
+        const now = performance.now();
+        velocityX = (touch.clientX - lastX) / Math.max(1, now - lastTime);
+        lastX = touch.clientX;
+        lastTime = now;
+
+        currentX = startedOpen
+            ? clamp(dx, -MENU_LARGURA, 0)
+            : clamp(-MENU_LARGURA + dx, -MENU_LARGURA, 0);
+
+        const side = getSidebar();
+        const ov = getOverlay();
+        if (side) side.style.transform = `translate3d(${currentX}px, 0, 0)`;
+        if (ov) ov.style.opacity = String(clamp((currentX + MENU_LARGURA) / MENU_LARGURA, 0, 1));
+    }, { passive: false });
+
+    function settle(open) {
+        const side = getSidebar();
+        const ov = getOverlay();
+        if (!side || !ov) return;
+
+        side.classList.remove('is-dragging');
+        if (open) {
+            if (menuFechamentoTimer) clearTimeout(menuFechamentoTimer);
+            menuFechamentoTimer = null;
+            ov.style.display = 'block';
+            side.classList.add('is-open');
+            ov.classList.add('is-visible');
+        } else {
+            side.classList.remove('is-open');
+            ov.classList.remove('is-visible');
+            if (menuFechamentoTimer) clearTimeout(menuFechamentoTimer);
+            menuFechamentoTimer = setTimeout(() => {
+                if (!side.classList.contains('is-open')) ov.style.display = 'none';
+                menuFechamentoTimer = null;
+            }, 280);
+        }
+        requestAnimationFrame(() => { side.style.transform = ''; });
+        ov.style.opacity = '';
+    }
+
+    function finishGesture(cancelled) {
+        if (!tracking && !dragging) return;
+        tracking = false;
+        if (!dragging) return;
+
+        if (cancelled) {
+            settle(startedOpen);
+        } else {
+            const progress = clamp((currentX + MENU_LARGURA) / MENU_LARGURA, 0, 1);
+            const open = startedOpen
+                ? !(progress < 0.78 || velocityX < -0.25)
+                : (progress > 0.22 || velocityX > 0.25);
+            settle(open);
+        }
+        horizontal = false;
+        dragging = false;
+    }
+
+    document.addEventListener('touchend', () => finishGesture(false), { passive: true });
+    document.addEventListener('touchcancel', () => finishGesture(true), { passive: true });
 })();
 window.confirmarLimpeza = async () => {
     if (!(await confirmarSenha('Zona de perigo: digite a senha para limpar a conversa.'))) return;
