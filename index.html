@@ -4194,6 +4194,7 @@ function verificarVozComFeatures(featuresLista) {
 // Fallback: Web Speech API se não houver chave Groq.
 let recognition = null;
 let micAtivo = false;
+let micProcessando = false;
 let micParando = false;
 let micEnvioPendente = false;
 let voiceSessionOk = false;
@@ -4733,6 +4734,9 @@ async function iniciarGravacaoWhisper() {
     };
 
     micRecorder.onstop = async () => {
+        if (micProcessando) return;
+        micProcessando = true;
+        try {
         const chunks = micChunks.slice();
         const type = (micRecorder && micRecorder.mimeType) || chunks[0]?.type || 'audio/webm';
         const framesCopia = (micVoiceFrames || []).slice();
@@ -4740,7 +4744,6 @@ async function iniciarGravacaoWhisper() {
         pararTracksMic();
         micAtivo = false;
         atualizarUIMic();
-        retomarGatilhoVoz();
         micVoiceFrames = framesCopia;
 
         if (!chunks.length) {
@@ -4811,6 +4814,15 @@ async function iniciarGravacaoWhisper() {
         } finally {
             micVoiceFrames = [];
         }
+        } catch (err) {
+            console.error('Falha ao processar gravação:', err);
+            micEnvioPendente = false;
+            jarvisAlert(err.message || 'Falha ao processar áudio.');
+        } finally {
+            micProcessando = false;
+            micVoiceFrames = [];
+            retomarGatilhoVoz();
+        }
     };
 
     micRecorder.start(250);
@@ -4826,6 +4838,10 @@ async function iniciarGravacaoWhisper() {
 }
 
 async function iniciarMicrofone() {
+    if (micProcessando) {
+        mostrarToastStatus('Processando o áudio anterior… aguarde.');
+        return;
+    }
     pausarGatilhoVoz();
     try { window.speechSynthesis?.cancel(); } catch (_) {}
 
