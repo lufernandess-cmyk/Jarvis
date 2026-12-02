@@ -45,6 +45,9 @@
             --border: #0077B633;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+        button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 2px solid var(--accent); outline-offset: 2px;
+        }
         html {
             background: #0B0E14;
             height: 100%;
@@ -821,14 +824,14 @@
                 <label>Chave da API Groq (principal)</label>
                 <input type="text" id="cfg-api-key" name="jarvis-gsk-1" placeholder="gsk_..."
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
-                    data-form-type="other" spellcheck="false"
+                    data-form-type="other" spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="text"
                     style="-webkit-text-security:disc;text-security:disc;">
             </div>
             <div class="config-row">
                 <label>Chave da API Groq (reserva — alterna se a principal esgotar)</label>
                 <input type="text" id="cfg-api-key-2" name="jarvis-gsk-2" placeholder="gsk_... (opcional)"
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
-                    data-form-type="other" spellcheck="false"
+                    data-form-type="other" spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="text"
                     style="-webkit-text-security:disc;text-security:disc;">
                 <p style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
                     Com duas chaves, o app troca automaticamente em erro 429 / rate limit / quota.
@@ -838,13 +841,13 @@
                 <label>Chave da API Gemini</label>
                 <input type="text" id="cfg-gemini-key" name="jarvis-gemini-key" placeholder="Chave Gemini"
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
-                    spellcheck="false" style="-webkit-text-security:disc;text-security:disc;">
+                    spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="text" style="-webkit-text-security:disc;text-security:disc;">
             </div>
             <div class="config-row">
                 <label>Chave da API OpenRouter</label>
                 <input type="text" id="cfg-openrouter-key" name="jarvis-openrouter-key" placeholder="Chave OpenRouter"
                     autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"
-                    spellcheck="false" style="-webkit-text-security:disc;text-security:disc;">
+                    spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="text" style="-webkit-text-security:disc;text-security:disc;">
             </div>
 <div class="config-row"><label>Diagnóstico das APIs</label><button type="button" class="tool-action" id="btn-test-api" onclick="testarChaveAPI()">Testar as 3 APIs</button><div id="api-test-status" class="tool-result" aria-live="polite"><div id="api-status-groq">Groq: ainda não testada.</div><div id="api-status-gemini">Gemini: ainda não testada.</div><div id="api-status-openrouter">OpenRouter: ainda não testada.</div></div></div>
             <div class="config-row">
@@ -2692,6 +2695,8 @@ function montarCustomSelect(selectEl) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'jselect-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
     const menu = document.createElement('div');
     menu.className = 'jselect-menu';
     wrap.appendChild(btn);
@@ -2715,6 +2720,8 @@ function montarCustomSelect(selectEl) {
                 selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                 rebuild();
                 wrap.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.focus();
             };
             menu.appendChild(item);
         });
@@ -2726,6 +2733,7 @@ function montarCustomSelect(selectEl) {
             if (el !== wrap) el.classList.remove('open');
         });
         wrap.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(wrap.classList.contains('open')));
         rebuild();
     };
 
@@ -2743,7 +2751,20 @@ function initCustomSelects() {
     if (!document.body.dataset.jselectDoc) {
         document.body.dataset.jselectDoc = '1';
         document.addEventListener('click', () => {
-            document.querySelectorAll('.jselect.open').forEach((el) => el.classList.remove('open'));
+            document.querySelectorAll('.jselect.open').forEach((el) => {
+                el.classList.remove('open');
+                el.querySelector('.jselect-btn')?.setAttribute('aria-expanded', 'false');
+            });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const aberto = document.querySelector('.jselect.open');
+            if (!aberto) return;
+            e.preventDefault();
+            aberto.classList.remove('open');
+            const botao = aberto.querySelector('.jselect-btn');
+            botao?.setAttribute('aria-expanded', 'false');
+            botao?.focus();
         });
     }
 }
