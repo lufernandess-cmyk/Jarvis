@@ -5512,6 +5512,14 @@ window.enviarMensagem = async () => {
 
     const msgs = conversas[conversaAtualId].messages;
 
+    // Verifica a chave antes de registrar a mensagem e limpar o campo.
+    // Assim o texto/anexo permanece disponível se a API ainda não foi configurada.
+    const configAtual = obterConfigProvedor();
+    if (!configAtual.key) {
+        jarvisAlert(`Configure sua chave da API ${configAtual.provider.toUpperCase()} nas Configurações.`);
+        return;
+    }
+
     // Comandos locais de troca de provedor/modelo não dependem da interpretação da IA.
     if (!temImagem && !temArquivoTexto) {
         const respostaComando = executarComandoTrocaIA(texto);
