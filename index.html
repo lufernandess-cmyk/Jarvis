@@ -177,6 +177,8 @@
             min-height: 0; max-height: 100%;
             position: relative;
             overflow: hidden;
+            /* Mantém o scroll vertical nativo, mas reserva gestos horizontais para o menu. */
+            touch-action: pan-y;
         }
         .header {
             display: flex; justify-content: space-between; align-items: center;
