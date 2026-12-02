@@ -2815,9 +2815,7 @@ window.fecharMenu = () => {
         if (!side) return;
         const touch = e.touches[0];
         startedOpen = side.classList.contains('is-open');
-        // Abrir: início nos primeiros 40 px da borda. Fechar: arraste iniciado no painel.
-        if ((!startedOpen && touch.clientX > 40) ||
-            (startedOpen && !side.contains(e.target))) return;
+        // Permite iniciar o gesto em qualquer ponto da tela, tanto para abrir quanto para fechar.
 
         startX = lastX = touch.clientX;
         startY = touch.clientY;
