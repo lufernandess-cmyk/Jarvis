@@ -103,14 +103,20 @@
         #overlay-menu {
             display: none; position: fixed; top: var(--app-top, 0px); left: 0; right: 0;
             height: var(--app-height, 100dvh); background: rgba(0,0,0,0.55); z-index: 100;
+            opacity: 0; transition: opacity 220ms ease;
         }
+        #overlay-menu.is-visible { opacity: 1; }
         #sidebar {
-            position: fixed; top: var(--app-top, 0px); left: -300px; width: 280px; height: var(--app-height, 100dvh);
+            position: fixed; top: var(--app-top, 0px); left: 0; width: 280px; height: var(--app-height, 100dvh);
             background: var(--bg2); border-right: 1px solid var(--border);
-            z-index: 101; transition: left 0.25s ease; display: flex; flex-direction: column;
+            z-index: 101; transform: translate3d(-100%, 0, 0);
+            transition: transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+            will-change: transform; backface-visibility: hidden;
+            display: flex; flex-direction: column;
             padding: 16px 0;
             overflow-y: auto; -webkit-overflow-scrolling: touch;
         }
+        #sidebar.is-open { transform: translate3d(0, 0, 0); }
         .sidebar-header {
             color: var(--accent); font-weight: bold; text-align: center;
             padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
@@ -2757,13 +2763,39 @@ function atualizarTextoBotaoVoz() {
 }
 
 // ===================== MENU =====================
+let menuFechamentoTimer = null;
 window.abrirMenu = () => {
-    document.getElementById('overlay-menu').style.display = 'block';
-    setTimeout(() => document.getElementById('sidebar').style.left = '0', 10);
+    const overlay = document.getElementById('overlay-menu');
+    const sidebar = document.getElementById('sidebar');
+    if (!overlay || !sidebar) return;
+
+    if (menuFechamentoTimer) {
+        clearTimeout(menuFechamentoTimer);
+        menuFechamentoTimer = null;
+    }
+
+    overlay.style.display = 'block';
+    // Separa a exibição do overlay da mudança de transform para garantir
+    // que o navegador registre o estado inicial antes de iniciar a animação.
+    requestAnimationFrame(() => {
+        overlay.classList.add('is-visible');
+        sidebar.classList.add('is-open');
+    });
 };
 window.fecharMenu = () => {
-    document.getElementById('sidebar').style.left = '-300px';
-    setTimeout(() => document.getElementById('overlay-menu').style.display = 'none', 250);
+    const overlay = document.getElementById('overlay-menu');
+    const sidebar = document.getElementById('sidebar');
+    if (!overlay || !sidebar) return;
+
+    if (menuFechamentoTimer) clearTimeout(menuFechamentoTimer);
+    sidebar.classList.remove('is-open');
+    overlay.classList.remove('is-visible');
+
+    menuFechamentoTimer = setTimeout(() => {
+        // Não esconde o overlay se o menu tiver sido reaberto durante a saída.
+        if (!sidebar.classList.contains('is-open')) overlay.style.display = 'none';
+        menuFechamentoTimer = null;
+    }, 280);
 };
 (() => {
  let sx=0,sy=0,tracking=false;
