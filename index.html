@@ -3115,7 +3115,8 @@ window.abrirCodigoHtml = (id, btn) => {
             </div>
         </div>
         <div class="html-preview-frame-wrap">
-            <iframe title="Prévia HTML" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-same-origin"></iframe>
+            <!-- Sem allow-same-origin: scripts da prévia não podem acessar o app, localStorage ou chaves. -->
+        <iframe title="Prévia HTML" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"></iframe>
         </div>`;
 
     const iframe = panel.querySelector('iframe');
