@@ -72,9 +72,10 @@
         html.has-session #auth-overlay { display: none; }
         html.has-session #app-container { display: flex; }
         #auth-overlay {
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            display: flex; flex-direction: column; justify-content: center; justify-content: safe center; align-items: center;
             height: 100%; width: 100%; gap: 14px; background: var(--bg); padding: 20px;
-            position: absolute; z-index: 1000;
+            position: absolute; z-index: 1000; overflow-y: auto; overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
         }
         #auth-overlay h2 { color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
         #auth-overlay input {
@@ -610,9 +611,18 @@
             background: var(--bg2); border: 1px solid var(--accent); border-radius: 14px;
             padding: 20px 18px 16px; max-width: 340px; width: 100%;
             box-shadow: 0 8px 40px rgba(0,0,0,0.45);
-            max-height: calc(var(--app-height, 100dvh) - 32px); overflow-y: auto; overscroll-behavior: contain;
+            max-height: calc(var(--app-height, 100dvh) - 48px); overflow-y: auto; overscroll-behavior: contain;
         }
         #jarvis-dialog-input, #jarvis-dialog-pass, #busca-conversas, #novo-fato, #novo-fato-avancado { font-size: 16px !important; }
+
+        /* Evita o zoom automático do Safari ao focar campos menores que 16px. */
+        @media (max-width: 700px) {
+            input:not([type="file"]):not([type="hidden"]),
+            textarea,
+            select {
+                font-size: 16px !important;
+            }
+        }
         #jarvis-dialog-title {
             color: var(--accent); font-size: 12px; font-weight: bold; letter-spacing: 2px;
             text-transform: uppercase; margin-bottom: 10px;
@@ -709,10 +719,11 @@
         <h2>J.A.R.V.I.S. Auth</h2>
         <input type="text" id="username" name="username" placeholder="Usuário"
             autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
-            inputmode="text" aria-autocomplete="inline">
+            inputmode="text" aria-autocomplete="inline"
+            onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&event.which!==229){event.preventDefault();document.getElementById('password').focus();}">
         <input type="password" id="password" name="password" placeholder="Senha / PIN"
             autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"
-            inputmode="text" onkeydown="if(event.key==='Enter')window.login()">
+            inputmode="text" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&event.which!==229){event.preventDefault();window.login();}">
         <button class="btn-login" type="button" onclick="window.login()" tabindex="0">ENTRAR</button>
         <div id="bio-or-divider" style="display:none;width:100%;max-width:300px;align-items:center;gap:10px;color:var(--text-muted);font-size:11px;">
             <span style="height:1px;flex:1;background:var(--border);"></span><span>OU</span><span style="height:1px;flex:1;background:var(--border);"></span>
@@ -776,7 +787,7 @@
                 <div id="mem-avancada-unlocked" style="display:none;">
                     <div id="lista-fatos-avancados"></div>
                     <div style="display:flex;gap:8px;margin-top:10px;">
-                        <input type="text" id="novo-fato-avancado" placeholder="Memória avançada (privada)" style="flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);outline:none;font-size:13px;" onkeypress="if(event.key==='Enter')adicionarFatoAvancado()">
+                        <input type="text" id="novo-fato-avancado" placeholder="Memória avançada (privada)" style="flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);outline:none;font-size:13px;" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&event.which!==229){event.preventDefault();adicionarFatoAvancado();}">
                         <button class="icon-btn-pill" style="background:#1a3673;border-radius:8px;width:44px;color:#fff;" onclick="adicionarFatoAvancado()">+</button>
                     </div>
                     <button type="button" class="attach-cancel" style="margin-top:10px;" onclick="bloquearMemoriasAvancadas()">Bloquear novamente</button>
@@ -784,7 +795,7 @@
             </div>
         </div>
         <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;">
-            <input type="text" id="novo-fato" placeholder="Ex: Meu time é o Flamengo" style="flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);outline:none;font-size:13px;" onkeypress="if(event.key==='Enter')adicionarFato()">
+            <input type="text" id="novo-fato" placeholder="Ex: Meu time é o Flamengo" style="flex:1;padding:11px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);outline:none;font-size:13px;" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229&&event.which!==229){event.preventDefault();adicionarFato();}">
             <button class="icon-btn-pill" style="background:#1a3673;border-radius:8px;width:44px;color:#fff;" onclick="adicionarFato()">+</button>
         </div>
     </div>
@@ -1409,6 +1420,13 @@ const ICON_FILE = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16
 // ===================== DIALOGS (estilo J.A.R.V.I.S. — sem alert do browser) =====================
 let _dialogResolve = null;
 
+function desfocarCampoDialogo() {
+    const ativo = document.activeElement;
+    if (ativo && typeof ativo.blur === 'function' && ativo.closest?.('#jarvis-dialog')) {
+        try { ativo.blur(); } catch (_) {}
+    }
+}
+
 function jarvisAlert(msg, opts = {}) {
     return new Promise((resolve) => {
         const overlay = document.getElementById('jarvis-dialog-overlay');
@@ -1418,12 +1436,12 @@ function jarvisAlert(msg, opts = {}) {
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
         const inputEl = document.getElementById('jarvis-dialog-input');
-        if (inputEl) inputEl.style.display = 'none';
+        if (inputEl) { desfocarCampoDialogo(); inputEl.style.display = 'none'; }
         if (!overlay || !msgEl) {
             resolve();
             return;
         }
-        if (passEl) passEl.style.display = 'none';
+        if (passEl) { desfocarCampoDialogo(); passEl.style.display = 'none'; }
         if (box) {
             if (opts.danger) box.classList.add('danger');
             else box.classList.remove('danger');
@@ -1450,7 +1468,7 @@ function confirmarSenha(motivo) {
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
         const inputEl = document.getElementById('jarvis-dialog-input');
-        if (inputEl) inputEl.style.display = 'none';
+        if (inputEl) { desfocarCampoDialogo(); inputEl.style.display = 'none'; }
         if (!overlay || !msgEl || !passEl) {
             resolve(false);
             return;
@@ -1467,6 +1485,7 @@ function confirmarSenha(motivo) {
         setTimeout(() => { try { passEl.focus(); } catch (_) {} }, 50);
 
         const fechar = (ok) => {
+            desfocarCampoDialogo();
             overlay.classList.remove('show');
             passEl.style.display = 'none';
             passEl.value = '';
@@ -1485,7 +1504,7 @@ function confirmarSenha(motivo) {
         };
         btnCancel.onclick = () => fechar(false);
         passEl.onkeydown = (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.which !== 229) {
                 e.preventDefault();
                 btnOk.click();
             }
@@ -1503,7 +1522,7 @@ function jarvisPrompt(msg, initialValue = '', confirmLabel = 'Salvar') {
         const btnOk = document.getElementById('jarvis-dialog-ok');
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         if (!overlay || !msgEl || !inputEl) { resolve(null); return; }
-        if (passEl) passEl.style.display = 'none';
+        if (passEl) { desfocarCampoDialogo(); passEl.style.display = 'none'; }
         if (box) box.classList.remove('danger');
         msgEl.textContent = String(msg || '');
         inputEl.value = String(initialValue ?? '');
@@ -1513,6 +1532,7 @@ function jarvisPrompt(msg, initialValue = '', confirmLabel = 'Salvar') {
         btnOk.textContent = confirmLabel;
         overlay.classList.add('show');
         const fechar = (value) => {
+            desfocarCampoDialogo();
             overlay.classList.remove('show');
             inputEl.style.display = 'none';
             inputEl.onkeydown = null;
@@ -1521,7 +1541,7 @@ function jarvisPrompt(msg, initialValue = '', confirmLabel = 'Salvar') {
         btnOk.onclick = () => fechar(inputEl.value);
         btnCancel.onclick = () => fechar(null);
         inputEl.onkeydown = (e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing && e.keyCode !== 229 && e.which !== 229) {
                 e.preventDefault();
                 btnOk.click();
             }
@@ -1538,18 +1558,19 @@ function jarvisConfirm(msg) {
         const btnCancel = document.getElementById('jarvis-dialog-cancel');
         const passEl = document.getElementById('jarvis-dialog-pass');
         const inputEl = document.getElementById('jarvis-dialog-input');
-        if (inputEl) inputEl.style.display = 'none';
+        if (inputEl) { desfocarCampoDialogo(); inputEl.style.display = 'none'; }
         if (!overlay || !msgEl) {
             resolve(false);
             return;
         }
-        if (passEl) passEl.style.display = 'none';
+        if (passEl) { desfocarCampoDialogo(); passEl.style.display = 'none'; }
         msgEl.textContent = String(msg ?? '');
         btnCancel.style.display = 'inline-block';
         btnOk.textContent = 'OK';
         btnCancel.textContent = 'Cancelar';
         overlay.classList.add('show');
         const fechar = (val) => {
+            desfocarCampoDialogo();
             overlay.classList.remove('show');
             _dialogResolve = null;
             resolve(val);
@@ -1632,7 +1653,7 @@ function iniciarAjusteViewport() {
         if (alvo && (alvo.matches('input, textarea, select, [contenteditable="true"]'))) {
             [50, 180, 350].forEach(ms => setTimeout(() => {
                 aplicarAgora();
-                const painel = alvo.closest('.painel, #sidebar, #jarvis-dialog');
+                const painel = alvo.closest('.painel, #sidebar, #jarvis-dialog, #auth-overlay');
                 if (painel && document.activeElement === alvo) {
                     try { alvo.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
                 }
